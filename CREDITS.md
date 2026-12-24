@@ -32,6 +32,14 @@ brown_planks_03, dark_wooden_planks, floor_tiles_06, floral_jacquard, herringbon
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 > THE SOFTWARE.
 
+**Party server:** [ws](https://github.com/websockets/ws), MIT licence, and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT licence, both with the same terms as above.
+
+> Copyright (c) 2011 Einar Otto Stangvik
+> Copyright (c) 2013 Arnout Kazemier and contributors
+> Copyright (c) 2016 Luigi Pinca and contributors
+>
+> Copyright (c) 2009 Kazuhiko Arase. The word "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+
 **Model unpacking:** [meshoptimizer](https://github.com/zeux/meshoptimizer), MIT licence, with the same terms as above.
 
 > Copyright (c) 2016-2026 Arseny Kapoulkine

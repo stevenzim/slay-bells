@@ -21,6 +21,7 @@ const Opt = { nice: Store.get('nice', false), mute: Store.get('mute', false) };
 
 /* Where the other pages live. The one-file version keeps them all in itself and answers here instead. */
 const goTo = p => { location.href = window.SLAY_PAGE ? window.SLAY_PAGE(p) : p; };
+const fullScreen = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const f = e.requestFullscreen || e.webkitRequestFullscreen, p = f && f.call(e); if (p && p.catch) p.catch(() => { }); } };
 const RETURN = /Mac|iP/.test(navigator.platform || '') ? 'RETURN' : 'ENTER';
 
 /* ---------- input ---------- */
@@ -64,7 +65,7 @@ const Stage = {
       Input.down.add(e.code); Input.hit.add(e.code); Input.any = true;
     });
     addEventListener('keyup', e => Input.down.delete(e.code));
-    addEventListener('blur', () => { Input.down.clear(); Input.mdown = false; if (!scene.isMenu && scene.playing && scene.playing()) this.paused = true; });
+    addEventListener('blur', () => { Input.down.clear(); Input.mdown = false; if (!scene.isMenu && scene.playing && scene.playing() && !(scene.party && scene.party())) this.paused = true; });
     let last = performance.now(), acc = 0;
     const frame = now => {
       acc += Math.min(.1, (now - last) / 1000); last = now;

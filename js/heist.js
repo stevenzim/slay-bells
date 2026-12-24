@@ -9,17 +9,29 @@ const WEAPONS = { axe: { n: 3, name: 'AXES' }, bomb: { n: 2, name: 'BOMBS' }, li
 const TITLES = ['Jingle Bowels', 'O Come All Ye Shredful', 'Hark! The Herald Angels Scream', 'Deck the Halls with Bits of Kitty', 'We Three Kings of Disembowel Are', 'Rudolph the Red-Nosed Remains', 'Away in a Mangler', 'God Rest Ye Messy Gentlecats', 'I Saw Mummy Hissing Santa Claws', 'It Came Upon a Midnight Smear'];
 const DEATHWORDS = { split: ['HALF PRICE!', 'SPLITTING HEADACHE!', 'A CAT OF TWO HALVES!'], head: ['HEADS UP!', 'QUIT WHILE YOU\'RE A HEAD!', 'OFF THE TOP, PLEASE!'], burnt: ['KA-BOOM!', 'WELL DONE!', 'CRISPY!'], flat: ['SPLAT!', 'CATPANCAKE!', 'STOLLEN HIS HEIGHT!'], zap: ['BZZZZT!', 'WHAT A SHOCKER!', 'RE-VOLT-ING!'], rocket: ['UP, UP AND A SPRAY!', 'FELIZ NAVI-DEAD!'], shred: ['MINCE PIE!', 'PULLED PORK-ITTY!', 'CATNIPPED!'], eaten: ['GULP!', 'CRUNCH!', 'NOM NOM NOM!'] };
 
+/* The animals people can be at a party (party/src/cast.mjs has the same names). The first mouse and the first cat are the ones from the ordinary game. */
+const PALS = {
+  grey: MOU, brown: { fur: '#a9764a', dark: '#7a5230', belly: '#f0d9bd', eye: '#ffffff', nose: '#ff5d7a', hat: '#3b6fd8' }, white: { fur: '#fbf7ff', dark: '#d6cde6', belly: '#ffffff', eye: '#ffe9f1', nose: '#ff5d7a', hat: '#a23bd8' }, black: { fur: '#5a5560', dark: '#3a3640', belly: '#a9a3b3', eye: '#ffffff', nose: '#ff5d7a', hat: '#f2c21a' }, sand: { fur: '#f0cd86', dark: '#c79c4e', belly: '#fff3d6', eye: '#ffffff', nose: '#ff5d7a', hat: '#ff8c1a' }, russet: { fur: '#d86f45', dark: '#a24a26', belly: '#ffd9c2', eye: '#ffffff', nose: '#ff5d7a', hat: '#1fc4bb' },
+  ginger: CAT, smoke: { fur: '#8f97a8', dark: '#5c6475', belly: '#e6eaf2', eye: '#c8ff9a', nose: '#ff7b9c' }, snow: { fur: '#fff6ee', dark: '#e0c9b6', belly: '#ffffff', eye: '#9fe0ff', nose: '#ff7b9c' }, tux: { fur: '#3a3442', dark: '#221e28', belly: '#ffffff', eye: '#ffe45c', nose: '#ff7b9c' },
+};
+const foes = a => a.kind === 'cat' ? G.mice : G.cats, all = () => [...G.mice, ...G.cats], lively = a => a.state !== 'dead' && a.state !== 'hole', far = (p, q) => Math.abs(p.f - q.f) * 400 + Math.abs(p.x - q.x);
+const rival = a => { const l = foes(a); if (l.length === 1) return l[0]; const o = l.filter(lively); return (o.length ? o : l).reduce((p, q) => far(a, q) < far(a, p) ? q : p); };
+/* Teams of different sizes, made roughly fair. The same idea as in the 3D game. */
+const crowd = (m, k) => ({ need: 6 + Math.round((k > 2 ? 5 : 6) * (m - 1) / k ** .6), ml: k === 1 ? 3 : 3 + Math.round((m - 1) * (k > 2 ? .8 : .4)) + 2 * Math.max(0, k - m), boost: 1 + .1 * Math.max(0, m / k - 1) });
 let G = null, sel = 0, screen = 'title', watch = false;
 const MODES = [{ k: 'mouse', t: 'BE THE MOUSE', s: 'Steal the cheese. Maim the cat.' }, { k: 'cat', t: 'BE THE CAT', s: 'Eat the mouse. Good luck.' }, { k: 'two', t: 'TWO PLAYERS', s: 'One keyboard. No mercy.' }];
 
 function actor(kind, x, f) { return { kind, x, y: FL[f], f, vx: 0, vy: 0, face: kind === 'mouse' ? 1 : -1, state: 'run', t: 0, ph: 0, inv: 2, item: null, saw: 0, stun: 0, cd: 0, carry: false, m: {}, ash: 0, gone: 0, rot: 0, vy2: 0, how: null, stage: 0, taunt: 0, lad: null, block: 0, ai: { t: 0, think: 0, lazy: 6 } }; }
-function newGame(mode, level = 1, lives = 9) {
+/* party = { mice: [seat, ...], cats: [seat, ...] }: a person on each seat, an empty side is played by the computer. Without it: one mouse, one cat, as always. */
+function newGame(mode, level = 1, lives = 9, party = null) {
+  const pm = party ? party.mice.length : 0, pc = party ? party.cats.length : 0, sit = (kind, s, x, f) => Object.assign(actor(kind, x, f), { seat: s, name: s.name, look: s.look, pal: PALS[s.look] }), extra = (kind, look, x, f) => Object.assign(actor(kind, x, f), { look, pal: PALS[look] });
+  const mice = pm ? party.mice.map((s, i) => sit('mouse', s, 150 + i * 58, 0)) : [actor('mouse', 150, 0)], cats = pc ? party.cats.map((s, i) => sit('cat', s, 1000 - i * 140, 1 + i % 2)) : [actor('cat', 1000, 1)]; if (!pm && pc > 1) mice.push(extra('mouse', 'brown', 240, 0)); if (!pc) for (let i = 1; i < Math.min(3, Math.ceil((pm + 1) / 2)); i++) cats.push(extra('cat', ['smoke', 'tux'][i - 1], i % 2 ? 500 : 1050, i % 2 ? 2 : 3));
   FX.reset(); FX.floorAt = (x, y) => { for (let i = 3; i >= 0; i--) if (y <= FL[i] + 3) return FL[i]; return FL[0]; };
-  G = { mode, level, need: mode === 'mouse' ? Math.min(9, 4 + level) : 6, got: 0, mouse: actor('mouse', 150, 0), cat: actor('cat', 1000, 1), ml: 3, cl: lives, cheese: [], gifts: [], shots: [], traps: [], ghosts: [], giftT: 1, t: 0, over: null, intro: 2.6, bag: [], title: TITLES[(level - 1 + (Math.random() * TITLES.length | 0)) % TITLES.length], kills: {} };
-  for (let i = 0; i < 3; i++) spawnCheese(); for (let i = 0; i < 3; i++) spawnGift(); screen = 'play'; Music.name = null; Music.play('jingle', 1);
+  G = { mode, level, need: mode === 'mouse' ? Math.min(9, 4 + level) + 2 * Math.max(0, pm - 1) : 6, got: 0, mice, cats, get mouse() { return this.mice[0]; }, get cat() { return this.cats[0]; }, party, ml: 3 + (mode === 'mouse' ? Math.max(0, pm - 1) : mode === 'cat' ? 2 * Math.max(0, pc - 1) : 0), cl: lives, cheese: [], gifts: [], shots: [], traps: [], ghosts: [], giftT: 1, t: 0, over: null, intro: 2.6, bag: [], title: TITLES[(level - 1 + (Math.random() * TITLES.length | 0)) % TITLES.length], kills: {} };
+  if (pm && pc) Object.assign(G, crowd(pm, pc)); G.ml0 = G.ml; for (let i = 0; i < 2 + mice.length; i++) spawnCheese(); for (let i = 0; i < 3; i++) spawnGift(); screen = 'play'; Music.name = null; Music.play('jingle', 1);
 }
 function freeSpot(minF = 0) {
-  for (let i = 0; i < 60; i++) { const f = minF + (Math.random() * (4 - minF) | 0), [a, b] = RANGE(f), x = rnd(a + 40, b - 40); const all = [...G.cheese, ...G.gifts, G.mouse, G.cat, ...HOLES]; if (all.every(o => o.f !== f || Math.abs(o.x - x) > 120) && LAD.every(l => (l.a !== f && l.a + 1 !== f) || Math.abs(l.x - x) > 42)) return { x, f }; }
+  for (let i = 0; i < 60; i++) { const f = minF + (Math.random() * (4 - minF) | 0), [a, b] = RANGE(f), x = rnd(a + 40, b - 40); const near = [...G.cheese, ...G.gifts, ...G.mice, ...G.cats, ...HOLES]; if (near.every(o => o.f !== f || Math.abs(o.x - x) > 120) && LAD.every(l => (l.a !== f && l.a + 1 !== f) || Math.abs(l.x - x) > 42)) return { x, f }; }
   return { x: 640, f: 3 };
 }
 function spawnCheese() { G.cheese.push({ ...freeSpot(1), t: rnd(6) }); }
@@ -28,7 +40,7 @@ function spawnGift() { G.gifts.push({ ...freeSpot(0), t: 0, col: pick(['#d81e2c'
 /* ---------- moving about ---------- */
 function speedOf(a) {
   if (a.kind === 'mouse') return (a.carry ? 238 : 272) * (a.saw > 0 ? 1.2 : 1) * (G.mode === 'cat' ? .8 + G.level * .025 : 1);
-  const human = G.mode !== 'mouse'; return human ? 262 : 168 + G.level * 13 + G.got * 7 + (a.saw > 0 ? 50 : 0);
+  const human = G.mode !== 'mouse'; return human ? 262 * (G.boost || 1) : 168 + 8 * (G.mice.length - 1) + G.level * 13 + G.got * 7 + (a.saw > 0 ? 50 : 0);
 }
 function stepActor(a, ct, dt) {
   a.t += dt; a.inv = Math.max(0, a.inv - dt); a.cd = Math.max(0, a.cd - dt);
@@ -56,10 +68,10 @@ function stepActor(a, ct, dt) {
   if (ct.act && a.cd <= 0) act(a);
 }
 function act(a) {
-  const e = a === G.cat ? G.mouse : G.cat, it = a.item;
+  const e = rival(a), it = a.item;
   if (!it) {
     if (a.kind === 'cat') { if (a.state === 'run') { a.state = 'windup'; a.wind = G.mode === 'mouse' ? .4 : .1; a.cd = 1; if (G.mode === 'mouse') Sfx.hiss(); } }
-    else { a.cd = .7; a.taunt = .7; Sfx.raspberry(); FX.word(pick(['THBBBPT!', 'NYAH NYAH!', 'PRRRRT!']), a.x, a.y - 80, { size: 30 }); if (e.f === a.f && e.state === 'run') { e.rage = 1; } } return;
+    else { a.cd = .7; a.taunt = .7; Sfx.raspberry(); FX.word(pick(['THBBBPT!', 'NYAH NYAH!', 'PRRRRT!']), a.x, a.y - 80, { size: 30 }); for (const q of foes(a)) if (q.f === a.f && q.state === 'run') q.rage = 1; } return;
   }
   a.cd = .3; const y = a.y - (a.kind === 'cat' ? 62 : 32), f = a.f;
   if (it.type === 'axe') { G.shots.push({ k: 'axe', x: a.x + a.face * 22, y, vx: a.face * 780, f, by: a, rot: 0 }); Sfx.whoosh(); }
@@ -77,21 +89,21 @@ function maim(v, how, by) {
   if (v.state === 'dead' || v.inv > 0 || v.state === 'hole' || G.over) return false;
   const isCat = v.kind === 'cat'; drop(v); if (v.state === 'climb') v.f = Math.abs(v.y - FL[v.lad.a]) < 76 ? v.lad.a : v.lad.a + 1;
   Object.assign(v, { state: 'dead', how, t: 0, m: {}, item: null, saw: 0, vx: 0, stage: 0, sawS: 0 }); if (how !== 'rocket') v.y = FL[v.f];
-  isCat ? G.cl-- : G.ml--; const key = v.kind + ':' + how; G.kills[key] = (G.kills[key] || 0) + 1;
+  isCat ? G.cl-- : G.ml--; v.nDead = (v.nDead || 0) + 1; if (by && by !== v) by.nKill = (by.nKill || 0) + 1; const data = v.pal ? { pal: v.pal } : undefined; const key = v.kind + ':' + how; G.kills[key] = (G.kills[key] || 0) + 1;
   FX.word(pick(DEATHWORDS[how]), v.x, v.y - (isCat ? 155 : 100), { size: 46, life: 1.6 });
   const s = isCat ? 1 : .55, cy = v.y - 60 * s;
   if (how === 'split') { Sfx.chop(); Stage.hit(8, .1, 0); }
-  if (how === 'head') { Sfx.chop(); Sfx.yowl(); Stage.hit(12, .09); FX.gib(isCat ? 'catHead' : 'mouseHead', v.x, v.y - 95 * s, { vx: (by ? by.face : 1) * 150, vy: -560, vr: 9, life: 7, s: .9 }); FX.blood(v.x, v.y - 80 * s, 40, { dir: -Math.PI / 2, v: 520 }); }
-  if (how === 'burnt') { v.m.burnt = 1; Sfx.yowl(); FX.gibs(v.kind, v.x, cy, 5); FX.blood(v.x, cy, 26); }
+  if (how === 'head') { Sfx.chop(); Sfx.yowl(); Stage.hit(12, .09); FX.gib(isCat ? 'catHead' : 'mouseHead', v.x, v.y - 95 * s, { vx: (by ? by.face : 1) * 150, vy: -560, vr: 9, life: 7, s: .9, data }); FX.blood(v.x, v.y - 80 * s, 40, { dir: -Math.PI / 2, v: 520 }); }
+  if (how === 'burnt') { v.m.burnt = 1; Sfx.yowl(); FX.gibs(v.kind, v.x, cy, 5, { data }); FX.blood(v.x, cy, 26); }
   if (how === 'flat') { v.m.flat = 1; v.m.wob = 1.6; Sfx.thud(); Sfx.splat(.05); Sfx.boing(); Stage.hit(24, .1); FX.blood(v.x - 20, v.y - 8, 26, { dir: Math.PI, spread: .5, v: 560, lift: 60 }); FX.blood(v.x + 20, v.y - 8, 26, { dir: 0, spread: .5, v: 560, lift: 60 }); FX.gib('eye', v.x, v.y - 20); FX.puff(v.x, v.y, 12, { col: '#fff' }); }
   if (how === 'zap') { v.m.xray = 1; Sfx.zap(); Sfx.yowl(); Stage.hit(6, .05, 0); }
   if (how === 'rocket') { Sfx.yowl(); Stage.hit(8, .05, 0); }
-  if (how === 'shred') { Sfx.yowl(); Sfx.splat(); Sfx.splat(.15); Stage.hit(16, .08); FX.gibs(v.kind, v.x, cy, 16); FX.blood(v.x, cy, 80, { v: 620, lift: 150 }); FX.wall(v.x, cy - 20, 80); FX.gib('hat', v.x, cy - 40); }
-  if (how === 'eaten') { Sfx.eek(); Object.assign(G.cat, { state: 'eat', eat: 2.1, vx: 0, y: FL[G.cat.f], burp: 0 }); Stage.hit(10, .1); FX.blood(G.cat.x + G.cat.face * 24, G.cat.y - 88, 24); setTimeout(Sfx.crunch, 150); }
+  if (how === 'shred') { Sfx.yowl(); Sfx.splat(); Sfx.splat(.15); Stage.hit(16, .08); FX.gibs(v.kind, v.x, cy, 16, { data }); FX.blood(v.x, cy, 80, { v: 620, lift: 150 }); FX.wall(v.x, cy - 20, 80); FX.gib('hat', v.x, cy - 40); }
+  if (how === 'eaten') { Sfx.eek(); Object.assign(by, { state: 'eat', eat: 2.1, vx: 0, y: FL[by.f], burp: 0 }); Stage.hit(10, .1); FX.blood(by.x + by.face * 24, by.y - 88, 24); setTimeout(Sfx.crunch, 150); }
   if (isCat) setTimeout(Sfx.laugh, 900); return true;
 }
 function stepDead(v, dt) {
-  const isCat = v.kind === 'cat', s = isCat ? 1 : .55, t = v.t; let end = 2.3;
+  if (v.out) return; const isCat = v.kind === 'cat', s = isCat ? 1 : .55, t = v.t; let end = 2.3;
   const once = (n, at, fn) => { if (v.stage < n && t >= at) { v.stage = n; fn(); } };
   if (v.how === 'split') { v.m.split = t < .75 ? .001 : easeOut(clamp((t - .75) / .5, 0, 1)); once(1, .75, () => { Sfx.splat(); Sfx.yowl(); FX.blood(v.x, v.y - 70 * s, 60, { dir: -Math.PI / 2, spread: .7, v: 620 }); FX.gibs(v.kind, v.x, v.y - 50 * s, 5); }); if (t > .75 && t < 1.7) FX.blood(v.x + rnd(-14, 14) * s, v.y - rnd(30, 110) * s, 3, { dir: -Math.PI / 2, spread: .8, v: 380, s: isCat ? 1 : .7 }); }
   else if (v.how === 'head') { v.m.headless = 1; if (t < 1.7) { v.x = clamp(v.x + Math.sin(t * 6) * 170 * dt * 1.6, ...RANGE(v.f)); v.face = Math.cos(t * 6) > 0 ? 1 : -1; v.ph += dt * 16; if (Math.random() < .8) FX.blood(v.x, v.y - 84 * s, 2, { dir: -Math.PI / 2, spread: .4, v: 430 }); } else v.rot = -easeOut(clamp((t - 1.7) / .3, 0, 1)) * 1.5; once(1, 2, () => Sfx.thud()); end = 2.7; }
@@ -101,32 +113,32 @@ function stepDead(v, dt) {
   else if (v.how === 'rocket') { if (!v.gone) { v.rot = -Math.PI / 2 * .0; v.vy2 = (v.vy2 || 200) + 1500 * dt; if (t > .35) v.y -= v.vy2 * dt; v.x += Math.sin(t * 20) * 3; FX.puff(v.x, v.y + 14, 2, { col: '#ffb347', v: 40, r: 14 }); if (v.y < 90) { v.gone = 1; v.t = Math.max(1, t); FX.boom(v.x, 70, 190, { shake: 26 }); for (let i = 0; i < 4; i++) FX.spark(v.x + rnd(-90, 90), 60 + rnd(-20, 50), 26, BULBS[i], 520); FX.floorAt = () => FL[pick([0, 1, 2, 3])]; FX.gibs(v.kind, v.x, 60, 16); FX.blood(v.x, 60, 70, { v: 700 }); FX.gib('hat', v.x, 60); FX.floorAt = floorBelow; FX.word('MERRY CATMAS!', v.x, 120, { size: 54, life: 1.8 }); } } end = 2.9; }
   if (t < end) return;
   if (v.how !== 'eaten') G.ghosts.push({ x: v.x, y: Math.max(v.y, 180) - 10, t: 0, kind: v.kind, left: isCat ? G.cl : G.ml });
-  if ((isCat ? G.cl : G.ml) <= 0) { v.gone = 1; v.t = 0; v.how = 'gone'; finish(isCat ? 'lives' : 'cat'); return; }
-  const o = isCat ? G.mouse : G.cat; let spot = { x: 640, f: 0 }, best = -1;
+  if ((isCat ? G.cl : G.ml) <= 0) { v.gone = v.out = 1; v.t = 0; v.how = 'gone'; if ((isCat ? G.cats : G.mice).every(q => q.out)) finish(isCat ? 'lives' : 'cat'); return; }
+  const o = rival(v); let spot = { x: 640, f: 0 }, best = -1;
   if (isCat) for (const f of [0, 1, 2, 3]) for (const x of [250, 640, 1030]) { const d = Math.abs(f - o.f) * 400 + Math.abs(x - o.x) + rnd(150); if (d > best) { best = d; spot = { x, f }; } }
   else for (const h of HOLES) { const d = Math.abs(h.f - o.f) * 400 + Math.abs(h.x - o.x); if (d > best) { best = d; spot = { x: h.x, f: h.f }; } }
   const keep = v.ai; Object.assign(v, actor(v.kind, spot.x, spot.f)); v.ai = keep; v.inv = isCat ? 1 : 2.2; FX.puff(v.x, v.y - 40, 16, { col: '#fff' }); Sfx.bell();
 }
 const floorBelow = (x, y) => { for (let i = 3; i >= 0; i--) if (y <= FL[i] + 3) return FL[i]; return FL[0]; };
-function finish(why) { if (G.over) return; G.over = { why, t: 0 }; G.mouse.saw = G.cat.saw = 0; Music.stop(); const humanWon = G.mode === 'two' || (why !== 'cat') === (G.mode === 'mouse'); G.over.won = humanWon; humanWon ? Sfx.tada() : Sfx.wahwah(); }
+function finish(why) { if (G.over) return; G.over = { why, t: 0 }; for (const a of all()) a.saw = 0; Music.stop(); const humanWon = G.mode === 'two' || (why !== 'cat') === (G.mode === 'mouse'); G.over.won = humanWon; humanWon ? Sfx.tada() : Sfx.wahwah(); }
 
 function stepShots(dt) {
   for (const s of G.shots) {
-    const e = s.by === G.cat ? G.mouse : G.cat, eh = e.kind === 'cat' ? 118 : 60, same = Math.abs(e.y - (FL[s.f] ?? 0)) < 70;
-    if (s.k === 'axe') { s.x += s.vx * dt; s.rot += dt * 22 * Math.sign(s.vx); if (same && Math.abs(e.x - s.x) < 34 && e.y - eh < s.y + 14 && maim(e, Math.random() < .5 ? 'split' : 'head', s.by)) s.dead = 1; else { const [lo, hi] = RANGE(s.f); if (s.x < lo - 26 || s.x > hi + 26) { s.k = 'stuck'; s.t = 0; Sfx.thud(); } } }
+    const at = r => foes(s.by).filter(e => Math.abs(e.y - (FL[s.f] ?? 0)) < 70 && Math.abs(e.x - s.x) < r);
+    if (s.k === 'axe') { s.x += s.vx * dt; s.rot += dt * 22 * Math.sign(s.vx); if (at(34).some(e => e.y - (e.kind === 'cat' ? 118 : 60) < s.y + 14 && maim(e, Math.random() < .5 ? 'split' : 'head', s.by))) s.dead = 1; else { const [lo, hi] = RANGE(s.f); if (s.x < lo - 26 || s.x > hi + 26) { s.k = 'stuck'; s.t = 0; Sfx.thud(); } } }
     else if (s.k === 'stuck') { s.t += dt; if (s.t > 2.5) s.dead = 1; }
-    else if (s.k === 'bomb') { s.vy += 1300 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vx * dt * .02; const fy = FL[s.f] - 17, [lo, hi] = RANGE(s.f); if (s.y > fy) { s.y = fy; s.vy *= -.45; s.vx *= .7; } if (s.x < lo || s.x > hi) s.vx *= -1; s.fuse -= dt; if (same && Math.abs(e.x - s.x) < 26 && s.fuse < .95 && e.inv <= 0) s.fuse = 0; if (s.fuse <= 0) { s.dead = 1; explode(s.x, s.y, s.f, s.by); } }
+    else if (s.k === 'bomb') { s.vy += 1300 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vx * dt * .02; const fy = FL[s.f] - 17, [lo, hi] = RANGE(s.f); if (s.y > fy) { s.y = fy; s.vy *= -.45; s.vx *= .7; } if (s.x < lo || s.x > hi) s.vx *= -1; s.fuse -= dt; if (s.fuse < .95 && at(26).some(e => e.inv <= 0)) s.fuse = 0; if (s.fuse <= 0) { s.dead = 1; explode(s.x, s.y, s.f, s.by); } }
     else if (s.k === 'cake') { s.t += dt; if (s.t < .55) { s.tx += (s.e.x - s.tx) * .2; s.f = s.e.f; } const u = clamp((s.t - .45) / .55, 0, 1); s.x = s.tx; s.y = lerp(-60, FL[s.f] - 26, u * u); if (u >= 1 && !s.land) { s.land = 1; s.t = 0; s.k = 'cakeDown'; Stage.hit(20, .03, 0); if (Math.abs(s.e.x - s.x) < 66 && Math.abs(s.e.y - FL[s.f]) < 90 && maim(s.e, 'flat', s.by)); else { Sfx.thud(); FX.word('MISSED!', s.x, s.y - 60, { size: 34 }); } } }
     else if (s.k === 'cakeDown') { s.t += dt; if (s.t > .9) { s.dead = 1; FX.puff(s.x, s.y, 14, { col: '#8a4b20' }); } }
-    else if (s.k === 'rocket') { s.x += s.vx * dt; s.t += dt; FX.puff(s.x - Math.sign(s.vx) * 36, s.y, 1, { v: 30, r: 10, col: '#ffb347' }); if (same && Math.abs(e.x - s.x) < 44 && maim(e, 'rocket', s.by)) s.dead = 1; else { const [lo, hi] = RANGE(s.f); if (s.x < lo - 10 || s.x > hi + 10) { s.dead = 1; explode(s.x, s.y, s.f, s.by); } } }
+    else if (s.k === 'rocket') { s.x += s.vx * dt; s.t += dt; FX.puff(s.x - Math.sign(s.vx) * 36, s.y, 1, { v: 30, r: 10, col: '#ffb347' }); if (at(44).some(e => maim(e, 'rocket', s.by))) s.dead = 1; else { const [lo, hi] = RANGE(s.f); if (s.x < lo - 10 || s.x > hi + 10) { s.dead = 1; explode(s.x, s.y, s.f, s.by); } } }
   }
   G.shots = G.shots.filter(s => !s.dead);
-  for (const tr of G.traps) { tr.t += dt; const e = tr.by === G.cat ? G.mouse : G.cat; if (tr.t > .3 && e.f === tr.f && Math.abs(e.x - tr.x) < 24 && FL[tr.f] - e.y < 14 && e.state !== 'climb' && maim(e, 'zap', tr.by)) tr.dead = 1; } G.traps = G.traps.filter(t => !t.dead);
+  for (const tr of G.traps) { tr.t += dt; if (tr.t > .3 && foes(tr.by).some(e => e.f === tr.f && Math.abs(e.x - tr.x) < 24 && FL[tr.f] - e.y < 14 && e.state !== 'climb' && maim(e, 'zap', tr.by))) tr.dead = 1; } G.traps = G.traps.filter(t => !t.dead);
 }
 function explode(x, y, f, by) {
-  FX.boom(x, y - 14, 140); FX.wall(x, y - 60, 34); for (const a of [G.cat, G.mouse]) {
+  FX.boom(x, y - 14, 140); FX.wall(x, y - 60, 34); for (const a of [...G.cats, ...G.mice]) {
     if (Math.abs(a.y - FL[f]) > 80 || Math.abs(a.x - x) > 125 || a.state === 'dead') continue;
-    if (a === by && a.inv <= 0 && a.state !== 'hole') { if (a.kind === 'cat' && G.mode === 'mouse') maim(a, 'burnt', null); else { drop(a); a.state = 'stun'; a.stun = 1.4; a.y = FL[a.f]; a.m = { burnt: 1 }; FX.word('OOPS!', a.x, a.y - 100, { size: 36 }); a.kind === 'mouse' ? Sfx.eek() : Sfx.yowl(); } } else maim(a, 'burnt', by);
+    if (a.kind === by.kind) { if (a.inv > 0 || a.state === 'hole') continue; if (a === by && a.kind === 'cat' && G.mode === 'mouse') maim(a, 'burnt', null); else { drop(a); a.state = 'stun'; a.stun = 1.4; a.y = FL[a.f]; a.m = { burnt: 1 }; FX.word('OOPS!', a.x, a.y - 100, { size: 36 }); a.kind === 'mouse' ? Sfx.eek() : Sfx.yowl(); } } else maim(a, 'burnt', by);
   }
 }
 
@@ -145,7 +157,7 @@ function route(from, to, danger) {
 const go = (a, x) => Math.abs(x - a.x) < 8 ? 0 : Math.sign(x - a.x);
 function follow(a, to, danger) { if (a.state === 'climb') return { x: 0, y: a.ai.dir || -1 }; const r = route(a, to, danger); if (r.y) { a.ai.dir = r.y; return { x: go(a, r.x), y: r.y }; } return { x: go(a, r.x) }; }
 function aiCat(a, dt) {
-  const m = G.mouse, b = a.ai; b.t += dt; if (b.lick > 0) { b.lick -= dt; return {}; }
+  const b = a.ai, open = G.mice.length > 1 ? G.mice.filter(q => lively(q) && q.inv <= .3) : [], m = open.length ? open.reduce((p, q) => route(a, q).cost < route(a, p).cost ? q : p) : G.mouse; b.t += dt; if (b.lick > 0) { b.lick -= dt; return {}; }
   if ((b.lazy -= dt) < 0 && a.state === 'run' && a.saw <= 0) { b.lazy = rnd(7, 12); if (!(m.f === a.f && Math.abs(m.x - a.x) < 220)) { b.lick = 1.3; FX.word(pick(['lick lick', 'ooh, a bauble', 'yawn']), a.x, a.y - 140, { size: 24, col: '#fff' }); return {}; } }
   const gone = m.state === 'dead' || m.state === 'hole' || m.inv > .3; if (gone) { if (!b.wander || (b.wt -= dt) < 0) { b.wander = pick(G.cheese) || { x: 640, f: 1 }; b.wt = 3; } return follow(a, b.wander); } b.wander = null;
   const near = m.f === a.f && m.state !== 'climb', dx = m.x - a.x, ct = follow(a, m.state === 'climb' ? { x: m.lad.x, f: m.y < (FL[m.lad.a] + FL[m.lad.a + 1]) / 2 ? m.lad.a + 1 : m.lad.a } : m);
@@ -157,15 +169,15 @@ function aiCat(a, dt) {
   return ct;
 }
 function aiMouse(a, dt) {
-  const k = G.cat, b = a.ai, dx = k.x - a.x, ad = Math.abs(dx), foe = k.state !== 'dead' && k.f === a.f && k.state !== 'climb'; b.hopc = (b.hopc || 0) - dt; b.r = (b.r || 0) - dt;
+  const k = rival(a), b = a.ai, dx = k.x - a.x, ad = Math.abs(dx), foe = k.state !== 'dead' && k.f === a.f && k.state !== 'climb'; b.hopc = (b.hopc || 0) - dt; b.r = (b.r || 0) - dt;
   if (a.saw > 0 && k.state !== 'dead' && k.inv <= 0) return follow(a, k);
   if (a.state === 'climb') { if (k.state === 'climb' && k.lad === a.lad) b.dir = Math.sign(a.y - k.y) || 1; return { x: 0, y: b.dir || -1 }; }
   if (foe && a.item && ad < 420 && ad > 60 && b.r < 0) { const it = a.item.type; b.r = rnd(.25, .8); if (it === 'lights') { if (ad < 300) return { act: true }; } else if (it === 'cake' || it === 'saw') return { act: true }; else if (a.face === Math.sign(dx)) return { act: true }; else { b.turn = .1; } }
   if (b.turn > 0) { b.turn -= dt; b.r = 0; return { x: Math.sign(dx) }; }
   if (a.item && a.item.type === 'cake' && k.state !== 'dead' && k.inv <= 0 && b.r < 0) { b.r = 1; return { act: true }; }
   let goal = null, best = 1e9; const cand = a.carry ? HOLES : [...G.cheese, ...(a.item ? [] : G.gifts)];
-  for (const c of cand) { const q = route(a, c, k).cost; if (q < best) { best = q; goal = c; } }
-  const ct = goal ? follow(a, goal, k) : { x: 0 };
+  for (const c of cand) { const q = route(a, c, k).cost + (!a.carry && G.mice.some(o => o !== a && o.ai.goal === c) ? 500 : 0); if (q < best) { best = q; goal = c; } }
+  b.goal = goal; const ct = goal ? follow(a, goal, k) : { x: 0 };
   if (foe && ad < 150 && b.hopc < 0 && (k.state === 'pounce' || (ad < 105 && Math.sign(ct.x || 0) === Math.sign(dx))) && Math.random() < .5) { b.hopc = .7; ct.hop = true; ct.x = Math.sign(dx); }
   if (foe && ad < 200 && k.state !== 'skid' && a.state === 'run' && Math.sign(ct.x || 0) === Math.sign(dx) && !ct.hop && !ct.y) { const [lo, hi] = RANGE(a.f), away = -Math.sign(dx); if ((away < 0 ? a.x - lo : hi - a.x) > 60) ct.x = away; }
   return ct;
@@ -176,33 +188,33 @@ const solo = () => human(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight'], ['KeyW',
 
 /* ---------- one tick ---------- */
 function update(dt) {
-  if (screen === 'title') {
+  if (screen === 'lobby') return lobbyKeys(); if (screen === 'title') {
     if (Input.pressed('ArrowLeft', 'KeyA')) { sel = (sel + 2) % 3; Sfx.click(); } if (Input.pressed('ArrowRight', 'KeyD')) { sel = (sel + 1) % 3; Sfx.click(); }
     for (let i = 0; i < 3; i++) if (Math.abs(Input.mx - (240 + i * 400)) < 180 && Math.abs(Input.my - 355) < 140) { if (Input.click) { newGame(MODES[i].k); return; } }
     if (Input.pressed('Space', 'Enter')) newGame(MODES[sel].k); for (const i of [0, 1, 2]) if (Input.pressed('Digit' + (i + 1))) newGame(MODES[i].k); if (Input.pressed('Escape')) goTo('index.html'); return;
   }
-  const g = G, M = g.mouse, C = g.cat; g.t += dt;
+  const g = G; g.t += dt;
   if (g.intro > 0) { g.intro -= dt; if (Input.any && g.intro < 2.1) g.intro = 0; return; }
-  if (g.over) { g.over.t += dt; if (g.over.t > 1.6 && Input.pressed('Space', 'Enter')) { const up = g.mode !== 'two' && g.over.won; newGame(g.mode, up ? g.level + 1 : g.level, up && g.mode === 'mouse' && g.cl > 0 ? g.cl : 9); return; } if (g.over.t > 1.6 && Input.pressed('KeyC')) { screen = 'title'; return; } }
-  let cm = {}, cc = {}; if (!g.over) { if (watch) { cm = aiMouse(M, dt); cc = aiCat(C, dt); } else if (g.mode === 'mouse') { cm = solo(); cc = aiCat(C, dt); } else if (g.mode === 'cat') { cc = solo(); cm = aiMouse(M, dt); } else { cm = wasd(['Space']); cc = arrows(['Enter', 'Slash', 'ShiftRight']); } }
-  stepActor(M, cm, dt); if (G !== g) return; stepActor(C, cc, dt); stepShots(dt);
-  if (M.taunt > 0) M.taunt -= dt;
+  if (g.over) { g.over.t += dt; if (g.over.t > 1.6 && Input.pressed('Space', 'Enter')) { proceed(); return; } if (g.over.t > 1.6 && Input.pressed('KeyC', 'KeyQ')) { g.party ? lobby() : screen = 'title'; return; } }
+  const think = a => a.kind === 'cat' ? aiCat(a, dt) : aiMouse(a, dt), wants = a => watch ? think(a) : g.party ? (a.seat && seated(a)) || think(a) : g.mode === 'two' ? (a.kind === 'mouse' ? wasd(['Space']) : arrows(['Enter', 'Slash', 'ShiftRight'])) : (a.kind === 'mouse') === (g.mode === 'mouse') ? solo() : think(a);
+  const cmds = all().map(a => g.over || a.out ? {} : wants(a)); all().forEach((a, i) => stepActor(a, cmds[i], dt)); if (G !== g) return; stepShots(dt);
+  for (const m of g.mice) if (m.taunt > 0) m.taunt -= dt;
   for (const c of g.cheese) c.t += dt; for (const p of g.gifts) p.t += dt;
   const alive = a => a.state !== 'dead' && a.state !== 'hole' && a.state !== 'stun', on = (a, o, r) => a.f === o.f && Math.abs(a.x - o.x) < r && a.state !== 'climb';
   if (!g.over) {
-    if (alive(M)) {
+    for (const M of g.mice) if (alive(M)) {
       if (!M.carry) { const i = g.cheese.findIndex(c => on(M, c, 34) && c.t > .4); if (i >= 0) { g.cheese.splice(i, 1); M.carry = true; Sfx.squeak(); FX.word('CHEESE!', M.x, M.y - 90, { size: 32, col: '#ffd23f' }); } }
-      else if (M.state !== 'air') { const h = HOLES.find(h => on(M, h, 26)); if (h) { M.carry = false; g.got++; M.state = 'hole'; M.hole = .8; M.x = h.x; M.vx = 0; Sfx.ding(); Sfx.laugh(); FX.word(`${g.got} OF ${g.need}!`, h.x, FL[h.f] - 110, { size: 40, col: '#ffd23f' }); if (g.got >= g.need) finish('cheese'); else { spawnCheese(); Music.play('jingle', 1 + g.got * .05); } } }
+      else if (M.state !== 'air') { const h = HOLES.find(h => on(M, h, 26)); if (h) { M.carry = false; g.got++; M.nHome = (M.nHome || 0) + 1; M.state = 'hole'; M.hole = .8; M.x = h.x; M.vx = 0; Sfx.ding(); Sfx.laugh(); FX.word(`${g.got} OF ${g.need}!`, h.x, FL[h.f] - 110, { size: 40, col: '#ffd23f' }); if (g.got >= g.need) finish('cheese'); else { spawnCheese(); Music.play('jingle', 1 + g.got * .05); } } }
     }
-    for (const a of [M, C]) if (alive(a) && a.state !== 'eat') { const i = g.gifts.findIndex(p => on(a, p, 34) && p.t > .5); if (i >= 0 && !a.item && a.saw <= 0) { const p = g.gifts.splice(i, 1)[0]; if (a === C && g.mode === 'mouse' && Math.random() < .5) { a.state = 'stun'; a.stun = 1.3; FX.word('EMPTY!', a.x, a.y - 145, { size: 30 }); Sfx.boing(); } else { if (!g.bag.length) g.bag = shuffle([...Object.keys(WEAPONS), 'axe', 'bomb', 'axe']); let ty = g.bag.pop(); if (a === C && g.mode === 'mouse' && ty !== 'bomb') ty = pick(['axe', 'bomb', 'bomb']); a.item = { type: ty, n: WEAPONS[ty].n }; FX.word(WEAPONS[ty].name + '!', a.x, a.y - (a === C ? 150 : 95), { size: 32 }); Sfx.bell(); } FX.spark(p.x, FL[p.f] - 24, 16); } }
-    if ((g.giftT -= dt) < 0) { g.giftT = 3.5; if (g.gifts.length < 4) spawnGift(); }
-    if (alive(M) && alive(C) && C.state !== 'eat' && Math.abs(M.x - C.x) < 40 && C.inv <= 0) {
+    for (const a of all()) if (alive(a) && a.state !== 'eat') { const i = g.gifts.findIndex(p => on(a, p, 34) && p.t > .5); if (i >= 0 && !a.item && a.saw <= 0) { const p = g.gifts.splice(i, 1)[0]; if (a.kind === 'cat' && g.mode === 'mouse' && Math.random() < .5) { a.state = 'stun'; a.stun = 1.3; FX.word('EMPTY!', a.x, a.y - 145, { size: 30 }); Sfx.boing(); } else { if (!g.bag.length) g.bag = shuffle([...Object.keys(WEAPONS), 'axe', 'bomb', 'axe']); let ty = g.bag.pop(); if (a.kind === 'cat' && g.mode === 'mouse' && ty !== 'bomb') ty = pick(['axe', 'bomb', 'bomb']); a.item = { type: ty, n: WEAPONS[ty].n }; FX.word(WEAPONS[ty].name + '!', a.x, a.y - (a.kind === 'cat' ? 150 : 95), { size: 32 }); Sfx.bell(); } FX.spark(p.x, FL[p.f] - 24, 16); } }
+    if ((g.giftT -= dt) < 0) { g.giftT = 3.5; if (g.gifts.length < 2 + all().length) spawnGift(); }
+    for (const C of g.cats) for (const M of g.mice) if (alive(M) && alive(C) && C.state !== 'eat' && Math.abs(M.x - C.x) < 40 && C.inv <= 0) {
       const up = C.y - M.y;
       if (M.saw > 0 && Math.abs(up) < 80) maim(C, 'shred', M); else if (C.saw > 0 && Math.abs(up) < 80) maim(M, 'shred', C);
       else if (up > -40 && up < 60 && M.inv <= 0) { C.face = Math.sign(M.x - C.x) || C.face; maim(M, 'eaten', C); }
     }
   }
-  if (C.state === 'eat') { if (!C.burp && C.eat < .75) { C.burp = 1; Sfx.burp(); FX.word('BUUURP!', C.x + C.face * 50, C.y - 130, { size: 40 }); for (let i = 0; i < 6; i++) FX.gib(Opt.nice ? 'candy' : pick(['bone', 'bone', 'eye', 'ribs']), C.x + C.face * 30, C.y - 90, { vx: C.face * rnd(100, 380), vy: rnd(-300, -80), s: .6 }); FX.gib('hat', C.x + C.face * 30, C.y - 90, { vx: C.face * 220, vy: -300, s: .6 }); } else if (!C.burp && Math.random() < .25) FX.blood(C.x + C.face * 30, C.y - 86, 3, { v: 220 }); }
+  for (const C of g.cats) if (C.state === 'eat') { if (!C.burp && C.eat < .75) { C.burp = 1; Sfx.burp(); FX.word('BUUURP!', C.x + C.face * 50, C.y - 130, { size: 40 }); for (let i = 0; i < 6; i++) FX.gib(Opt.nice ? 'candy' : pick(['bone', 'bone', 'eye', 'ribs']), C.x + C.face * 30, C.y - 90, { vx: C.face * rnd(100, 380), vy: rnd(-300, -80), s: .6 }); FX.gib('hat', C.x + C.face * 30, C.y - 90, { vx: C.face * 220, vy: -300, s: .6 }); } else if (!C.burp && Math.random() < .25) FX.blood(C.x + C.face * 30, C.y - 86, 3, { v: 220 }); }
   for (const q of g.ghosts) { q.t += dt; q.y -= 75 * dt; } g.ghosts = g.ghosts.filter(q => q.y > -140);
 }
 
@@ -237,7 +249,7 @@ const bg = offscreen(c => {
 });
 function drawTree(c, x, y, t) { box(c, x - 9, y - 20, 18, 20, 2, '#6b3f26'); for (const [w, a, b] of [[58, -14, -62], [46, -46, -92], [32, -78, -122]]) poly(c, [[x - w, y + a], [x, y + b], [x + w, y + a]], '#1f7a3f'); garland(c, x - 42, y - 26, x + 42, y - 32, 5, 7, t); garland(c, x - 30, y - 58, x + 30, y - 62, 4, 5, t + 1); garland(c, x - 18, y - 88, x + 18, y - 90, 3, 3, t + 2); drawAt(c, Props.star, x, y - 126, .55, Math.sin(t * 2) * .15); }
 function drawA(c, a) {
-  const t = Stage.t, o = { t, f: a.face, ph: a.ph, m: { ...a.m }, rot: 0, s: a.kind === 'cat' ? .92 : 1 };
+  const t = Stage.t, o = { t, f: a.face, ph: a.ph, m: { ...a.m }, rot: 0, s: a.kind === 'cat' ? .92 : 1, pal: a.pal };
   if (a.gone || a.state === 'hole') return; if (a.ash) { ashPile(c, a.x, a.y, a.kind === 'cat' ? .9 : .5, t, Math.sin(t * 5) > .6); return; }
   if (a.state === 'dead') {
     if (a.how === 'eaten') return; if (a.rot) o.rot = a.rot; o.pose = a.how === 'head' ? 'grope' : a.how === 'zap' || a.how === 'rocket' ? 'up' : 'stand'; o.mood = a.how === 'burnt' ? (Math.sin(a.t * 9) > .2 ? 'scared' : 'blink') : a.how === 'split' && a.t < .75 ? (a.t > .3 && a.t < .42 ? 'blink' : 'scared') : a.how === 'zap' || a.how === 'rocket' ? 'scared' : 'dazed';
@@ -245,35 +257,35 @@ function drawA(c, a) {
   }
   if (a.inv > 0 && Math.sin(t * 30) > .3 && a.state !== 'stun') c.globalAlpha = .45;
   const cat = a.kind === 'cat'; o.pose = a.state === 'windup' ? 'crouch' : a.state === 'pounce' ? 'pounce' : a.state === 'climb' ? 'up' : a.state === 'air' ? 'up' : a.item || a.saw > 0 ? 'hold' : Math.abs(a.vx) > 20 ? 'run' : 'stand';
-  o.mood = a.state === 'stun' ? 'dazed' : a.state === 'eat' ? (a.eat > .75 ? 'chomp' : 'happy') : a.saw > 0 && cat ? 'mean' : cat ? (G.mouse.saw > 0 && G.mouse.f === a.f ? 'scared' : a.ai.lick > 0 ? 'happy' : 'mean') : a.taunt > 0 || G.cat.state === 'dead' || a.saw > 0 ? 'laugh' : a.state !== 'hole' && G.cat.f === a.f && Math.abs(G.cat.x - a.x) < 150 ? 'scared' : 'grin';
+  o.mood = a.state === 'stun' ? 'dazed' : a.state === 'eat' ? (a.eat > .75 ? 'chomp' : 'happy') : a.saw > 0 && cat ? 'mean' : cat ? (G.mice.some(q => q.saw > 0 && q.f === a.f) ? 'scared' : a.ai.lick > 0 ? 'happy' : 'mean') : a.taunt > 0 || G.cats.some(q => q.state === 'dead') || a.saw > 0 ? 'laugh' : a.state !== 'hole' && G.cats.some(q => q.f === a.f && Math.abs(q.x - a.x) < 150) ? 'scared' : 'grin';
   if (a.state === 'skid') o.rot = .25 * a.face; if (G.over && G.over.why !== 'cat' && !cat) { o.mood = 'laugh'; o.pose = 'up'; } if (G.over && G.over.why === 'cat' && cat) { o.mood = 'happy'; o.pose = 'up'; }
   drawActor(c, a.kind, a.x, a.y, o); c.globalAlpha = 1;
   const hy = a.y - (cat ? 58 : 27), hx = a.x + a.face * (cat ? 30 : 20); if (a.saw > 0) drawAt(c, Props.saw, hx + a.face * 12, hy, cat ? .95 : .8, 0); else if (a.item && a.state !== 'climb') { c.save(); c.translate(hx + a.face * 6, hy - 8); c.scale(a.face, 1); drawAt(c, Props[a.item.type], 0, 0, a.item.type === 'cake' ? .35 : .55); c.restore(); }
   if (a.carry) drawAt(c, Props.cheese, a.x, a.y - 76 - Math.abs(Math.sin(a.ph)) * 4, .95, Math.sin(t * 6) * .1);
 }
 function hud(c) {
-  box(c, 10, 8, 330, 50, 14, 'rgba(20,12,45,.82)', 3); for (let i = 0; i < 3; i++) { c.globalAlpha = i < G.ml ? 1 : .2; c.save(); c.translate(38 + i * 38, 37); c.scale(.62, .62); mouseHead(c, {}, MOU, 0, 'grin'); c.restore(); } c.globalAlpha = 1;
-  drawAt(c, Props.cheese, 170, 34, .8); txt(c, `${G.got}/${G.need}`, 215, 34, 28, { fill: '#ffd23f' }); if (G.mouse.item) { drawAt(c, Props[G.mouse.item.type], 278, 34, G.mouse.item.type === 'cake' ? .42 : .6); txt(c, 'x' + G.mouse.item.n, 320, 40, 20); }
-  box(c, 940, 8, 330, 50, 14, 'rgba(20,12,45,.82)', 3); c.save(); c.translate(1232, 38); c.scale(-.62, .62); catHead(c, {}, CAT, 0, 'mean'); c.restore(); for (let i = 0; i < 9; i++) { c.globalAlpha = i < G.cl ? 1 : .22; blob(c, 1190 - i * 21, 35, 7, 6, '#f28c28', 2); for (const d of [-6, 0, 6]) blob(c, 1190 - i * 21 + d, 26 - (d ? 0 : 3), 2.6, 3, '#f28c28', 1.5); } c.globalAlpha = 1; if (G.cat.item) { drawAt(c, Props[G.cat.item.type], 970, 34, G.cat.item.type === 'cake' ? .4 : .55); }
+  box(c, 10, 8, 330, 50, 14, 'rgba(20,12,45,.82)', 3); for (let i = 0; i < (G.ml0 > 3 ? 1 : 3); i++) { c.globalAlpha = i < G.ml ? 1 : .2; c.save(); c.translate(38 + i * 38, 37); c.scale(.62, .62); mouseHead(c, {}, MOU, 0, 'grin'); c.restore(); } c.globalAlpha = 1; if (G.ml0 > 3) txt(c, 'x' + Math.max(0, G.ml), 86, 36, 26);
+  drawAt(c, Props.cheese, 170, 34, .8); txt(c, `${G.got}/${G.need}`, 215, 34, 28, { fill: '#ffd23f' }); if (!G.party && G.mouse.item) { drawAt(c, Props[G.mouse.item.type], 278, 34, G.mouse.item.type === 'cake' ? .42 : .6); txt(c, 'x' + G.mouse.item.n, 320, 40, 20); }
+  box(c, 940, 8, 330, 50, 14, 'rgba(20,12,45,.82)', 3); c.save(); c.translate(1232, 38); c.scale(-.62, .62); catHead(c, {}, CAT, 0, 'mean'); c.restore(); for (let i = 0; i < 9; i++) { c.globalAlpha = i < G.cl ? 1 : .22; blob(c, 1190 - i * 21, 35, 7, 6, '#f28c28', 2); for (const d of [-6, 0, 6]) blob(c, 1190 - i * 21 + d, 26 - (d ? 0 : 3), 2.6, 3, '#f28c28', 1.5); } c.globalAlpha = 1; if (!G.party && G.cat.item) { drawAt(c, Props[G.cat.item.type], 970, 34, G.cat.item.type === 'cake' ? .4 : .55); }
 }
 function draw(c) {
-  const t = Stage.t; if (screen === 'title') return drawTitle(c, t);
+  const t = Stage.t; if (screen === 'title') return drawTitle(c, t); if (screen === 'lobby') return drawParty(c);
   c.drawImage(bg, 0, 0, W, H); snowfall(c, t, 40, 0, 0, W, 60);
   c.fillStyle = '#ff7b00'; for (let i = 0; i < 5; i++) { const x = 246 + i * 13, h = 26 + Math.sin(t * 11 + i * 2) * 10; c.fillStyle = i % 2 ? '#ffd23f' : '#ff7b00'; c.beginPath(); c.moveTo(x - 8, 541); c.quadraticCurveTo(x - 8, 541 - h * .6, x, 541 - h); c.quadraticCurveTo(x + 8, 541 - h * .6, x + 8, 541); c.fill(); }
   drawTree(c, 530, FL[1], t); garland(c, 44, FL[1] - 150, 640, FL[1] - 150, 9, 18, t); garland(c, 640, FL[1] - 150, 1236, FL[1] - 150, 9, 18, t); garland(c, 44, FL[0] - 134, 640, FL[0] - 134, 8, 16, t + 2); garland(c, 640, FL[0] - 134, 1236, FL[0] - 134, 8, 16, t + 2);
   FX.drawDecal(c);
-  for (const h of HOLES) if (G.mouse.carry) { c.globalAlpha = .5 + Math.sin(t * 8) * .4; txt(c, '▼', h.x, FL[h.f] - 104 + Math.sin(t * 8) * 5, 28, { fill: '#ffe45c' }); c.globalAlpha = 1; } if (G.mouse.state === 'hole') { c.save(); c.beginPath(); c.rect(G.mouse.x - 28, G.mouse.y - 64, 56, 64); c.clip(); drawActor(c, 'mouse', G.mouse.x, G.mouse.y + 18, { t, mood: 'laugh', pose: 'stand' }); c.restore(); }
+  for (const h of HOLES) if (G.mice.some(q => q.carry)) { c.globalAlpha = .5 + Math.sin(t * 8) * .4; txt(c, '▼', h.x, FL[h.f] - 104 + Math.sin(t * 8) * 5, 28, { fill: '#ffe45c' }); c.globalAlpha = 1; } for (const q of G.mice) if (q.state === 'hole') { c.save(); c.beginPath(); c.rect(q.x - 28, q.y - 64, 56, 64); c.clip(); drawActor(c, 'mouse', q.x, q.y + 18, { t, mood: 'laugh', pose: 'stand', pal: q.pal }); c.restore(); }
   for (const x of G.cheese) drawAt(c, Props.cheese, x.x, FL[x.f] - 18 - Math.abs(Math.sin(t * 3 + x.x)) * 7, 1.05); for (const p of G.gifts) { const k = p.t < .3 ? easeBack(p.t / .3) : 1 + Math.sin(t * 5 + p.x) * .04; drawAt(c, Props.present, p.x, FL[p.f], Math.max(.05, k * .95), Math.sin(t * 7 + p.x) * .05, p.col); }
   for (const tr of G.traps) garland(c, tr.x - 32, FL[tr.f] - 8, tr.x + 32, FL[tr.f] - 8, 1, 7, t * 2);
-  FX.drawGibs(c); const order = G.mouse.state === 'dead' ? [G.mouse, G.cat] : [G.cat, G.mouse]; for (const a of order) drawA(c, a);
+  FX.drawGibs(c); const dead = a => a.state === 'dead' && a.kind === 'mouse'; for (const a of [...G.mice.filter(dead), ...G.cats, ...G.mice.filter(a => !dead(a))]) drawA(c, a);
   for (const s of G.shots) { if (s.k === 'axe') drawAt(c, Props.axe, s.x, s.y, .75, s.rot); else if (s.k === 'stuck') drawAt(c, Props.axe, clamp(s.x, 50, 1230), s.y, .75, s.vx > 0 ? .6 : -2 + Math.sin(s.t * 40) * .1 / (1 + s.t * 5)); else if (s.k === 'bomb') drawAt(c, Props.bomb, s.x, s.y, s.fuse < .3 ? 1.15 : .9, s.rot); else if (s.k === 'cake' || s.k === 'cakeDown') { if (s.k === 'cake') { c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(s.tx, FL[s.f] - 2, 20 + 34 * clamp(s.t, 0, 1), 7, 0, 0, TAU); c.fill(); } drawAt(c, Props.cake, s.x, s.y, 1.1); } else if (s.k === 'rocket') { c.save(); c.translate(s.x, s.y); c.scale(Math.sign(s.vx) * .85, .85); Props.rocket(c); c.restore(); } }
-  for (const q of G.ghosts) if (q.kind === 'cat') ghost(c, q.x, q.y, .8, t, q.left + (q.left === 1 ? ' LIFE LEFT' : ' LIVES LEFT')); FX.draw(c); hud(c);
+  for (const q of G.ghosts) if (q.kind === 'cat') ghost(c, q.x, q.y, .8, t, q.left + (q.left === 1 ? ' LIFE LEFT' : ' LIVES LEFT')); FX.draw(c); hud(c); if (G.party) tags(c);
   if (G.intro > 0) titleCard(c); if (G.over) endCard(c);
 }
-function titleCard(c) { const k = clamp(G.intro / .35, 0, 1), k2 = clamp((2.6 - G.intro) / .3, 0, 1); c.globalAlpha = k * .9; c.fillStyle = '#7a0f1c'; c.fillRect(0, 0, W, H); c.globalAlpha = k; blob(c, W / 2, H / 2, 470 * easeBack(k2), 270 * easeBack(k2), '#ffe45c', 8); blob(c, W / 2, H / 2, 430 * easeBack(k2), 238 * easeBack(k2), '#1f7a3f', 6); txt(c, G.mode === 'two' ? 'FIGHT!' : 'EPISODE ' + G.level, W / 2, 250, 40, { fill: '#ffe45c' }); const L = G.title.length; txt(c, '"' + G.title + '"', W / 2, 340, L > 26 ? 42 : 58); txt(c, G.mode === 'cat' ? 'Eat the mouse 3 times before he steals ' + G.need + ' cheeses' : G.mode === 'mouse' ? 'Get ' + G.need + ' cheeses home. ' + (G.cl === 9 ? 'Or use up all 9 of his lives.' : 'He has only ' + G.cl + (G.cl === 1 ? ' life' : ' lives') + ' left!') : 'Mouse: ' + G.need + ' cheeses home.   Cat: 3 mouse dinners.', W / 2, 430, 27, { fill: '#c9ffd9' }); c.globalAlpha = 1; }
+function titleCard(c) { const k = clamp(G.intro / .35, 0, 1), k2 = clamp((2.6 - G.intro) / .3, 0, 1); c.globalAlpha = k * .9; c.fillStyle = '#7a0f1c'; c.fillRect(0, 0, W, H); c.globalAlpha = k; blob(c, W / 2, H / 2, 470 * easeBack(k2), 270 * easeBack(k2), '#ffe45c', 8); blob(c, W / 2, H / 2, 430 * easeBack(k2), 238 * easeBack(k2), '#1f7a3f', 6); txt(c, G.mode === 'two' ? 'FIGHT!' : 'EPISODE ' + G.level, W / 2, 250, 40, { fill: '#ffe45c' }); const L = G.title.length; txt(c, '"' + G.title + '"', W / 2, 340, L > 26 ? 42 : 58); txt(c, G.mode === 'cat' ? `Eat the ${G.mice.length > 1 ? 'mice' : 'mouse'} ${G.ml} times before he steals ${G.need} cheeses` : G.mode === 'mouse' ? 'Get ' + G.need + ' cheeses home. ' + (G.cl === 9 ? 'Or use up all 9 of his lives.' : 'He has only ' + G.cl + (G.cl === 1 ? ' life' : ' lives') + ' left!') : `Mouse: ${G.need} cheeses home.   Cat: ${G.ml} mouse dinners.`, W / 2, 430, 27, { fill: '#c9ffd9' }); c.globalAlpha = 1; }
 function endCard(c) {
-  const o = G.over, r = lerp(900, 150, easeOut(clamp(o.t / 1.3, 0, 1))), w = o.why === 'cat' ? G.cat : G.mouse, wx = clamp(w.x, 200, W - 200), wy = clamp(w.y - 50, 170, 420); c.save(); c.beginPath(); c.rect(-40, -40, W + 80, H + 80); c.arc(wx, wy, r, 0, TAU, true); c.fillStyle = '#7a0f1c'; c.fill('evenodd'); c.strokeStyle = '#ffe45c'; c.lineWidth = 12; c.beginPath(); c.arc(wx, wy, r, 0, TAU); c.stroke(); c.restore();
-  if (o.t > 1) { const y = wy > 330 ? 100 : 560; txt(c, o.why === 'cat' ? 'DINNER IS SERVED' : o.why === 'lives' ? 'NINE LIVES, NINE FUNERALS!' : 'THE CHEESE IS HOME!', W / 2, y, 72, { fill: '#ffe45c' }); const n = Object.entries(G.kills).filter(([k]) => k.startsWith('cat')).reduce((a, [, v]) => a + v, 0); txt(c, `Cat killed this episode: ${n}      Mice eaten or worse: ${3 - G.ml}`, W / 2, y + 58, 28); txt(c, G.mode === 'two' ? 'SPACE  rematch      C  change sides' : o.won ? 'SPACE  next episode      C  change sides' : 'SPACE  try again      C  change sides', W / 2, y + 102, 28, { fill: '#c9ffd9' }); }
+  const o = G.over, r = lerp(900, 150, easeOut(clamp(o.t / 1.3, 0, 1))), team = o.why === 'cat' ? G.cats : G.mice, w = team.find(q => q.state === 'hole') || team.find(q => !q.out && q.state !== 'dead') || team[0], wx = clamp(w.x, 200, W - 200), wy = clamp(w.y - 50, 170, 420); c.save(); c.beginPath(); c.rect(-40, -40, W + 80, H + 80); c.arc(wx, wy, r, 0, TAU, true); c.fillStyle = '#7a0f1c'; c.fill('evenodd'); c.strokeStyle = '#ffe45c'; c.lineWidth = 12; c.beginPath(); c.arc(wx, wy, r, 0, TAU); c.stroke(); c.restore();
+  if (o.t > 1) { const y = wy > 330 ? 100 : 560; txt(c, o.why === 'cat' ? 'DINNER IS SERVED' : o.why === 'lives' ? 'NINE LIVES, NINE FUNERALS!' : 'THE CHEESE IS HOME!', W / 2, y, 72, { fill: '#ffe45c' }); const n = Object.entries(G.kills).filter(([k]) => k.startsWith('cat')).reduce((a, [, v]) => a + v, 0); txt(c, `Cat killed this episode: ${n}      Mice eaten or worse: ${G.ml0 - G.ml}`, W / 2, y + 58, 28); if (G.party) results(c, y > 330); txt(c, G.party ? 'SPACE  next round      Q  lobby      or the buttons on any phone' : G.mode === 'two' ? 'SPACE  rematch      C  change sides' : o.won ? 'SPACE  next episode      C  change sides' : 'SPACE  try again      C  change sides', W / 2, y + 102, 28, { fill: '#c9ffd9' }); }
 }
 function drawTitle(c, t) {
   c.fillStyle = '#7a0f1c'; c.fillRect(0, 0, W, H); c.save(); c.translate(W / 2, 330); c.rotate(t * .08); for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#8f1626' : '#7a0f1c'; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 900, i / 16 * TAU, (i + 1) / 16 * TAU); c.fill(); } c.restore(); snowfall(c, t, 80);
@@ -285,6 +297,35 @@ function drawTitle(c, t) {
   else { drawAt(c, Props.present, 145, y2 + 20, .7); txt(c, 'Presents hold weapons: axes, bombs, rockets, chainsaws...  Arrow keys work too.', 185, y2, 23, { align: 'left' }); }
   txt(c, 'Arrow keys or click to choose, SPACE to start      M sound      N naughty / nice      Esc menu', W / 2, 688, 21, { fill: '#ffd9d9' });
 }
+
+/* ---------- the party: everyone on their own phone. js/party.js is only there when the party server shows this page ---------- */
+const FP = window.FlatParty, Party = FP ? FP.Party : { on: false }, LILA = 'rgba(20,12,45,.86)';
+const seated = a => a.seat.kb === 1 ? wasd(['Space']) : a.seat.kb === 2 ? arrows(['Enter', 'Slash', 'ShiftRight']) : Party.command(a);
+const many = (n, w, ws) => `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][n]} ${n === 1 ? w : ws}`, teams = () => { const P = Party.present(), mice = P.filter(p => p.team === 'mouse'), cats = P.filter(p => p.team === 'cat'); return { mice, cats, mode: mice.length && cats.length ? 'two' : cats.length ? 'cat' : mice.length ? 'mouse' : null }; };
+const plan = () => { const { mice, cats, mode } = teams(), m = many(mice.length, 'mouse', 'mice'), k = many(cats.length, 'cat', 'cats'); return !mode ? '' : mode === 'two' ? `${m} against ${k.toLowerCase()}.` : mode === 'cat' ? `${k}, and the computer is the mouse.` : `${m}, and the computer is the cat.`; };
+function lobby() { FX.reset(); Stage.paused = false; screen = 'lobby'; Music.name = null; Music.play('wish'); }
+function beginParty(level = 1, lives = 9) { const { mice, cats, mode } = teams(); if (!mode) return lobby(); if (G && level > 1 && G.mode !== mode) { level = 1; lives = 9; } newGame(mode, level, lives, { mice: mice.map(p => ({ ...p })), cats: cats.map(p => ({ ...p })) }); }
+function proceed() { const g = G, won = g.mode !== 'two' && g.over.won, level = won ? g.level + 1 : g.level, lives = won && g.mode === 'mouse' && g.cl > 0 ? g.cl : 9; g.party ? beginParty(level, lives) : newGame(g.mode, level, lives); }
+function lobbyKeys() {
+  if (Party.stopped()) { Music.stop(); if (Input.pressed('Escape')) goTo('index.html'); return; } if (Input.any && !Music.name) Music.play('wish'); for (const n of [1, 2]) if (Input.pressed('Digit' + n, 'Numpad' + n)) Party.keyboard(n); if (Input.pressed('KeyA')) Party.tell({ t: 'address' }); if (Input.pressed('KeyF')) fullScreen(); if (Input.pressed('KeyC')) { location.href = '3d'; return; } if (Input.pressed('Escape')) { goTo('index.html'); return; }
+  if (Input.click) Party.players.forEach((p, i) => { const [x, y, w] = FP.cardAt(i); if (Math.hypot(Input.mx - x - w + 16, Input.my - y - 16) < 17) Party.tell(p.kb ? { t: 'kb', kb: p.kb, team: null } : { t: 'kick', n: p.n }); }); if (Input.pressed('Enter', 'NumpadEnter')) Party.go('start');
+}
+const T2 = (c, s, x, y, z, o = {}) => txt(c, s, x, y, z * .82, { lw: z > 22 ? Math.max(4, z * .16) : 0, ...o }), N2 = (c, s, x, y, z, o = {}) => txt(c, s, x, y, z * .92, { lw: 0, w: 'normal', ...o });
+const portrait = (c, look, x, y, s) => { const P = PALS[look]; if (!P) return; c.save(); c.translate(x, y + s * .12); if (P === CAT || 'smoke snow tux'.includes(look)) { c.scale(s / 92, s / 92); catHead(c, {}, P, Stage.t, 'mean'); } else { c.scale(s / 66, s / 66); mouseHead(c, {}, P, Stage.t, 'grin'); } c.restore(); };
+function drawParty(c) { FP.drawLobby(c, { T: T2, N: N2, img: portrait, GOLD: '#ffe45c', CREAM: '#fff', plan: Party.stopped() ? '' : plan(), other: '3D version', back: q => { q.drawImage(bg, 0, 0, W, H); snowfall(q, Stage.t, 60); q.fillStyle = 'rgba(18,8,38,.9)'; q.fillRect(0, 0, W, H); } }); }
+/* Name tags; tags that would overlap are stacked. */
+function tags(c) {
+  const put = []; for (const a of all().filter(a => a.seat && !a.out && a.state !== 'hole' && !(a.state === 'dead' && a.t > .6)).sort((p, q) => q.y - p.y || p.x - q.x)) {
+    const gone = Party.away(a.seat), s = a.name + (gone ? ' (computer)' : ''), it = a.item; c.font = `bold 17px ${FONT}`; const tw = c.measureText(s).width, w = tw / 2 + 9 + (it ? 17 : 0); let y = a.y - (a.kind === 'cat' ? 148 : a.carry ? 112 : 88); for (let i = 0; i < 8; i++) { const o = put.find(q => Math.abs(q.x - a.x) < q.w + w + 3 && Math.abs(q.y - y) < 26); if (!o) break; y = o.y - 26; } put.push({ x: a.x, y, w });
+    c.globalAlpha = gone ? .6 : 1; box(c, a.x - w, y - 12, w * 2, 24, 8, LILA, 2); txt(c, s, a.x - w + 9, y + 1, 17, { lw: 0, align: 'left', fill: Party.colour(a.look) }); if (it) { drawAt(c, Props[it.type], a.x + w - 19, y - 1, it.type === 'cake' ? .28 : .36); if (it.n > 1) txt(c, String(it.n), a.x + w - 5, y + 7, 12, { lw: 3 }); } c.globalAlpha = 1;
+  }
+}
+function results(c, top) { const A = all().filter(q => q.seat), w = Math.min(206, 1240 / A.length), y0 = top ? 10 : 552; A.forEach((q, i) => { const x = 640 + (i - (A.length - 1) / 2) * w, line = (s, y, z, o) => { c.font = `bold ${z}px ${FONT}`; txt(c, s, x, y0 + y, Math.min(z, z * (w - 26) / c.measureText(s).width), { lw: 0, ...o }); }; box(c, x - w / 2 + 4, y0, w - 8, 158, 12, LILA, 3); portrait(c, q.look, x - 4, y0 + 34, 54); line(q.name, 80, 22, { fill: Party.colour(q.look) }); if (FP) line(FP.award(G, q), 103, 17, { fill: '#ffe45c' }); if (q.kind === 'mouse') line(`${q.nHome || 0} cheese${q.nHome === 1 ? '' : 's'} home`, 124, 15); line(`${q.nKill || 0} killed, ${!q.nDead ? 'never died' : q.nDead === 1 ? 'died once' : `died ${q.nDead} times`}`, q.kind === 'mouse' ? 143 : 128, 14); }); }
+if (Party.on) {
+  Party.game = () => G; Party.scene = () => ({ scr: screen !== 'play' ? 'lobby' : G.over ? G.over.t > 1.6 ? 'over' : 'play' : Stage.paused ? 'pause' : 'play', art: 'flat', plan: plan(), camp: G && G.mode !== 'two' ? 1 : 0, again: 0 });
+  Party.go = what => { const s = Party.scene().scr; if (what === 'start' && s === 'lobby') beginParty(1); else if (what === 'next' && s === 'over') proceed(); else if (what === 'pause' && (s === 'play' || s === 'pause') && !G.over) Stage.paused = !Stage.paused; else if (what === 'lobby' && (s === 'over' || s === 'pause')) lobby(); };
+}
+
 const Q = new URLSearchParams(location.search); if (Q.has('watch')) { watch = true; }
-Stage.boot({ update, draw, playing: () => screen === 'play' && !G.over });
-if (Q.has('watch')) newGame(Q.get('watch') || 'mouse', +Q.get('level') || 1);
+Stage.boot({ update, draw, playing: () => screen === 'play' && !G.over, party: () => Party.on, ...(Party.on ? { quit: lobby, again: () => beginParty(G.level) } : {}) });
+if (Q.has('watch')) newGame(Q.get('watch') || 'mouse', +Q.get('level') || 1); else if (Party.on) lobby(); window.ready = 1;

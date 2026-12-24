@@ -39,7 +39,7 @@ function catHead(c, m, P, t, mood) {
   c.strokeStyle = m.burnt ? '#888' : INK; c.lineWidth = 1.6; c.beginPath(); for (const d of [-4, 1, 6]) { c.moveTo(12, 5 + d * .4); c.lineTo(-8, 5 + d * 1.6); c.moveTo(20, 7 + d * .4); c.lineTo(40, 6 + d * 1.7); } c.stroke();
   if (mood === 'dead' || mood === 'dazed') { c.beginPath(); c.ellipse(20, 17, 5, 9, .2, 0, TAU); ink(c, '#ff6b8a', 2.5); }
   eyes(c, 3, -7, 15, 9.5, mood, P.eye, t, 2.5);
-  if (!m.nohat) hat(c, -5, -22, .95, -.18, t, '#d81e2c', m.burnt);
+  if (!m.nohat) hat(c, -5, -22, .95, -.18, t, P.hat || '#d81e2c', m.burnt);
 }
 function skull(c) { for (const [a, b] of [[-20, -5], [4, 18]]) poly(c, [[a, -12], [(a + b) / 2 - 3, -36], [b, -15]], boneC(), 3); blob(c, 0, -2, 25, 21, boneC()); box(c, 0, 9, 24, 12, 3, boneC(), 3); c.fillStyle = INK; for (const x of [3, 17]) { c.beginPath(); c.ellipse(x, -4, 6, 7, 0, 0, TAU); c.fill(); } c.beginPath(); c.moveTo(22, 6); c.lineTo(26, 2); c.lineTo(28, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); for (const x of [6, 12, 18]) { c.moveTo(x, 9); c.lineTo(x, 20); } c.stroke(); }
 function boneLine(c, x1, y1, x2, y2) { c.strokeStyle = INK; c.lineWidth = 10; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.strokeStyle = boneC(); c.lineWidth = 5; c.stroke(); }
@@ -77,11 +77,11 @@ function mouseHead(c, m, P, t, mood) {
   const op = mood === 'laugh' ? 6 + Math.abs(Math.sin(t * 16)) * 7 : mood === 'scared' ? 9 : 5;
   c.beginPath(); c.moveTo(0, 6); c.quadraticCurveTo(10, 8 + op * 2, 20, 6); c.closePath(); ink(c, '#6b0f1a', 2.4); c.fillStyle = '#fff'; c.fillRect(10, 6.5, 7, 5); c.strokeStyle = INK; c.lineWidth = 1.2; c.beginPath(); c.moveTo(13.5, 6.5); c.lineTo(13.5, 11.5); c.stroke();
   eyes(c, 2, -5, 11, 7, mood === 'laugh' ? 'happy' : mood === 'grin' ? 'x' : mood, P.eye, t, 2); if (mood === 'grin') { c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(-4, -15); c.lineTo(5, -10); c.moveTo(19, -15); c.lineTo(11, -10); c.stroke(); }
-  if (!m.nohat) hat(c, -1, -14, .62, -.12, t, '#1f9d4d', m.burnt);
+  if (!m.nohat) hat(c, -1, -14, .62, -.12, t, P.hat || '#1f9d4d', m.burnt);
 }
 function drawMouse(c, o) {
   // feet at (0,0), about 62 tall, facing right
-  const m = o.m || {}, P = pal(MOU, m), ph = o.ph || 0, t = o.t || 0, pose = o.pose || 'run', s = Math.sin(ph), k = Math.cos(ph), bob = pose === 'run' ? Math.abs(k) * 3 : Math.sin(t * 4) * .8, laugh = o.mood === 'laugh';
+  const m = o.m || {}, P = pal(o.pal || MOU, m), ph = o.ph || 0, t = o.t || 0, pose = o.pose || 'run', s = Math.sin(ph), k = Math.cos(ph), bob = pose === 'run' ? Math.abs(k) * 3 : Math.sin(t * 4) * .8, laugh = o.mood === 'laugh';
   limb(c, -9, -12, -26, -2, -34, -18 + Math.sin(t * 7) * 6, 3, '#ff9db5', 2.4);
   for (const [hx, sw, up] of [[-4, -s, -k], [5, s, k]]) { const fx = hx + sw * 10, fy = -3 - Math.max(0, up) * 6; limb(c, hx, -14, hx + sw * 3, -8, fx, fy, 5, P.fur, 2.6); blob(c, fx + 4, fy, 7.5, 4, '#ff9db5', 2.4); }
   const arm = (x, sw) => { let hx = x + sw * 11 + 3, hy = -14; if (pose === 'up') { hx = x + (x < 0 ? -9 : 14); hy = -48; } else if (pose === 'hold') { hx = x + 14; hy = -26; } else if (laugh) { hx = x + 9; hy = -17; } limb(c, x, -26 - bob, (x + hx) / 2, (hy - 26) / 2 + 3, hx, hy - bob, 4.5, P.fur, 2.6); blob(c, hx, hy - bob, 4, 4, '#ffd3dd', 2.2); };
@@ -134,7 +134,7 @@ function catFace(c, m, P, t, mood) {
 /* ---------- loose parts ---------- */
 const sausage = (c, col) => { for (const [x, y, r] of [[-20, 3, .4], [-4, -4, -.3], [13, 2, .35]]) blob(c, x, y, 11, 6.5, col, 3, r); };
 const Gibs = {
-  catHead: (c, d) => catHead(c, {}, (d && d.pal) || CAT, Stage.t, 'dazed'), catFace: (c, d) => catFace(c, {}, (d && d.pal) || CAT, Stage.t, 'dazed'), mouseHead: c => mouseHead(c, {}, MOU, Stage.t, 'scared'), skull: c => skull(c),
+  catHead: (c, d) => catHead(c, {}, (d && d.pal) || CAT, Stage.t, 'dazed'), catFace: (c, d) => catFace(c, {}, (d && d.pal) || CAT, Stage.t, 'dazed'), mouseHead: (c, d) => mouseHead(c, {}, (d && d.pal) || MOU, Stage.t, 'scared'), skull: c => skull(c),
   arm: (c, d) => { const P = (d && d.pal) || CAT; limb(c, -15, 0, 0, 7, 14, 0, 9, P.fur); blob(c, 16, 0, 8, 7.5, P.belly, 3); blob(c, -17, 0, 5, 6, flesh(), 2.5); blob(c, -18, 0, 2, 2.4, boneC(), 0); },
   leg: (c, d) => { const P = (d && d.pal) || CAT; limb(c, -14, -2, 0, 3, 8, 0, 11, P.fur); blob(c, 14, 4, 7, 11, P.belly, 3); blob(c, -17, -2, 5, 7, flesh(), 2.5); blob(c, -18, -2, 2, 2.6, boneC(), 0); },
   tail: (c, d) => limb(c, -24, 0, 0, -18, 24, 4, 8, ((d && d.pal) || CAT).fur),
