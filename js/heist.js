@@ -334,6 +334,7 @@ if (Party.on) {
   Party.go = what => { const s = Party.scene().scr; if (what === 'start' && s === 'lobby') beginParty(1); else if (what === 'next' && s === 'over') proceed(); else if (what === 'pause' && (s === 'play' || s === 'pause') && !G.over) Stage.paused = !Stage.paused; else if (what === 'lobby' && (s === 'over' || s === 'pause')) lobby(); };
 }
 
+Input.mx = Input.my = -999;                                        // no pointer until it moves: the title opens on the mouse, not on the card in the middle
 const Q = new URLSearchParams(location.search); if (Q.has('watch')) { watch = true; }
 Stage.boot({ update, draw, playing: () => screen === 'play' && !G.over, party: () => Party.on, ...(Party.on ? { quit: lobby, again: () => beginParty(G.level) } : {}) });
 if (Q.has('watch')) newGame(Q.get('watch') || 'mouse', +Q.get('level') || 1); else if (Party.on) lobby(); window.ready = 1;
