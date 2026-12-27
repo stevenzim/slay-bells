@@ -1,0 +1,4 @@
+// Bundles party/src/server.mjs with its two small libraries into party/server.mjs, so the party starts without installing anything. Also bundles the lobby for the flat game into js/party.js. Run after changing party/src or heist/src/party.js.
+import { build } from 'esbuild'; const here = new URL('.', import.meta.url).pathname;
+await build({ entryPoints: [here + 'src/server.mjs'], bundle: true, platform: 'node', format: 'esm', target: 'node20', outfile: here + 'server.mjs', legalComments: 'inline', external: ['bufferutil', 'utf-8-validate'], banner: { js: "import { createRequire as slayRequire } from 'node:module'; const require = slayRequire(import.meta.url);" }, logLevel: 'warning' });
+await build({ entryPoints: [here + 'src/flat.js'], bundle: true, format: 'iife', minify: true, target: 'safari16', outfile: here + '../js/party.js', logLevel: 'warning' }); console.log('party/server.mjs and js/party.js built');

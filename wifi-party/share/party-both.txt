@@ -1,0 +1,16 @@
+
+IT IS GORY
+Only a cat and a mouse get hurt, but they get hurt a lot. It is not for small children.
+The N key swaps the blood for stuffing and sweets.
+
+THE PAGE DOES NOT OPEN ON THE PHONE?
+Phone and computer must be in the same Wi-Fi, and not a guest network, which often keeps devices apart.
+If it still fails, switch on a hotspot on one phone and connect the computer and the other phones to it.
+A new QR code appears by itself after a few seconds.
+
+IS IT SAFE?
+Nothing gets installed, and the game does not use the internet. While the party runs, devices in your Wi-Fi can
+reach one small page on this computer, and need the four-letter code to join. Use it at home, not in a public Wi-Fi.
+To get rid of it, delete the folder.
+
+CREDITS are in the file "CREDITS.md". You can open it with any text editor.

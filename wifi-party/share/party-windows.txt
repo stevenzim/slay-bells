@@ -1,0 +1,17 @@
+SLAY BELLS, THE PARTY
+A cat, a mouse and up to eight players. Your phones are the controllers.
+
+YOU NEED
+A computer with Windows 10 or 11, a big screen if you have one, and phones in the same Wi-Fi as the computer.
+
+THE FIRST TIME
+1. Right-click the zip and choose Extract All. Keep everything in the folder together.
+2. Double-click "Start party" in the new folder. Windows may say it does not know this program, because it
+   comes from a friend. Click More info, then Run anyway. Only do this if you got the zip from somebody you know.
+3. Windows asks whether the network may be used (it says "Node.js"). Click Allow. The phones need that.
+
+TO PLAY
+1. Double-click "Start party". A black window with text opens, then the game with a QR code.
+2. Scan the QR code with your phone's camera and open the page. There is no app to install.
+3. Anyone taps "Start the round". The last one standing wins.
+Keep the black window open while you play. Closing it ends the party. F makes the game fill the screen.

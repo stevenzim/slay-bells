@@ -1,0 +1,21 @@
+#door{position:fixed;inset:0;z-index:10;overflow:auto;display:grid;background:linear-gradient(90deg,rgba(8,5,10,.93) 0,rgba(8,5,10,.8) 45%,rgba(8,5,10,.35) 100%),var(--house) center/cover #0a0608;color:#f6ecd6;font:500 19px/1.5 "Avenir Next","Helvetica Neue","Segoe UI",Arial,sans-serif;transition:opacity .5s;user-select:text;-webkit-user-select:text}
+#door.open{opacity:0;pointer-events:none}
+#door [hidden]{display:none!important}
+#door-in{align-self:center;max-width:640px;padding:32px 24px 32px max(24px,7vw);box-sizing:content-box}
+#door h1{font:700 clamp(56px,9vw,104px)/1 "Bodoni 72","Didot","Playfair Display",Georgia,serif;margin:0}
+#door .sub{font:700 clamp(22px,3vw,32px)/1 "Bodoni 72","Didot","Playfair Display",Georgia,serif;color:#e8404a;text-transform:uppercase;margin:.35em 0 1em}
+#door p{margin:0 0 1em}
+#door .warn{border-left:4px solid #d8303a;padding:.1em 0 .1em 1em}
+#door .warn b{color:#e9c877}
+#door .row{display:flex;flex-wrap:wrap;gap:14px;margin:1.3em 0 1em}
+#door button{flex:1 1 200px;font:700 25px/1.2 "Bodoni 72","Didot",Georgia,serif;color:#f6ecd6;background:#8f0f19;border:2px solid #e9c877;border-radius:10px;padding:14px 20px;cursor:pointer}
+#door button small{display:block;font:500 16px/1.4 "Avenir Next","Helvetica Neue","Segoe UI",Arial,sans-serif;opacity:.9}
+#door #door-nice,#door #door-copy{background:#1b5233}
+#door button:hover,#door button:focus-visible{outline:3px solid #e9c877;outline-offset:3px}
+#door .hint{font-size:16px;color:#d9cdb4}
+#door a{color:#e9c877}
+#door-link{font-weight:700;font-size:20px;color:#e9c877;word-break:break-word}
+#door kbd{font:600 14px "Avenir Next","Segoe UI",Arial,sans-serif;border:1.5px solid rgba(246,236,214,.75);background:rgba(246,236,214,.12);border-radius:5px;padding:2px 7px}
+#door .bar{height:6px;border-radius:3px;background:rgba(246,236,214,.22);overflow:hidden;margin:1.4em 0 .6em}
+#door .bar i{display:block;height:100%;width:0;background:#e8404a;transition:width .2s}
+@media (max-width:640px){#door{background:linear-gradient(180deg,rgba(8,5,10,.7),rgba(8,5,10,.94) 45%),var(--house) center/cover #0a0608}#door-in{padding:28px 22px;box-sizing:border-box;align-self:start}}

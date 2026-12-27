@@ -1,0 +1,21 @@
+SLAY BELLS
+Four gruesome little Christmas games about a cat and a mouse.
+
+TO PLAY
+Double-click "PLAY Slay Bells". It opens in your web browser.
+Google Chrome, Edge and Firefox work best. Nothing gets installed, and it works without internet.
+You need a computer with a keyboard. It does not work on a phone or a tablet.
+
+IT IS GORY
+Only a cat and a mouse get hurt, but they get hurt a lot. It is not for small children.
+The Nice mode swaps the blood for stuffing and sweets. The N key switches between the two.
+
+KEYS IN CHEESE HEIST
+One player:       A D or arrows to run, W S or arrows to climb and hop, SPACE to use a weapon or pull a lever.
+Two players:      first player A D W S and SPACE, second player the arrows and RETURN (or ENTER).
+P pauses, ESC goes back, M is the sound, F on the menu is full screen.
+
+IF THE PICTURE STUTTERS
+That can only happen in Cheese Heist 3D. Press G on its menu for faster graphics.
+
+CREDITS are in the file "CREDITS.md". You can open it with any text editor.

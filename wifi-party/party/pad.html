@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#0a0608">
+<title>Slay Bells</title><link rel="icon" href="art/grey.png"><link rel="apple-touch-icon" href="art/grey.png">
+<style>
+:root{--c:#e9c877;--sans:"Avenir Next","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--serif:"Bodoni 72","Didot","Playfair Display","Noto Serif",Georgia,serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;background:#0a0608;color:#f6ecd6;font:500 18px/1.4 var(--sans)}
+.scr{position:absolute;inset:0;padding:calc(18px + env(safe-area-inset-top)) calc(22px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left));display:none;flex-direction:column;gap:14px;overflow:auto;touch-action:pan-y}
+body[data-s=code] #code,body[data-s=lobby] #lobby,body[data-s=pad] #pad,body[data-s=over] #over,body[data-s=wait] #wait,body[data-s=lost] #lost,body[data-s=pause] #pause{display:flex}
+h1{font:700 40px/1 var(--serif);margin:0}h2{font:700 30px/1.1 var(--serif);margin:0;color:var(--c)}p{margin:0}.dim{color:#cbbfa6;font-size:16px}
+button,input{font:700 21px/1.2 var(--sans);color:#f6ecd6;border-radius:12px;border:2px solid rgba(246,236,214,.35);background:rgba(246,236,214,.08);padding:14px 16px;width:100%;min-height:54px}
+input{font-weight:600;-webkit-user-select:text;user-select:text;outline:none}input:focus{border-color:var(--c)}
+button.go{background:#a01018;border-color:#e9c877;font:700 26px/1.2 var(--serif);min-height:66px}button:active{filter:brightness(1.35)}button:disabled{opacity:.4}
+.two{display:flex;gap:12px}.two button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px}.two button img{width:64px;height:64px;filter:grayscale(1) opacity(.55)}.two button.on{border-color:var(--c);background:rgba(246,236,214,.16)}.two button.on img{filter:none}
+.me{display:flex;align-items:center;gap:14px}.me img{width:84px;height:84px}.grow{flex:1}
+#code input{text-transform:uppercase;letter-spacing:.35em;text-align:center;font-size:30px}
+#pad{padding:0;gap:0;touch-action:none;overflow:hidden}
+#top{display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left));background:linear-gradient(rgba(0,0,0,.4),transparent);z-index:2}
+#top img{width:46px;height:46px}#top b{color:var(--c);font:700 22px/1.1 var(--serif)}#top .grow{min-width:0}#sub{font-size:15px;color:#cbbfa6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#top button{width:auto;min-height:44px;padding:6px 14px;font-size:16px}
+#field{position:relative;flex:1;touch-action:none;background:radial-gradient(circle at 24% 62%,color-mix(in srgb,var(--c) 18%,transparent),transparent 42%)}
+#ring,#nub,.key{position:absolute;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+#ring{width:168px;height:168px;border:3px solid var(--c);opacity:.55}#ring i{position:absolute;left:50%;top:50%;font:700 20px/1 var(--sans);font-style:normal;color:var(--c);transform:translate(-50%,-50%)}
+#nub{width:74px;height:74px;background:var(--c);opacity:.85}
+.key{display:grid;place-items:center;text-align:center;border:3px solid rgba(246,236,214,.55);background:rgba(246,236,214,.1);font:700 17px/1.15 var(--sans);padding:12px}
+#kact{background:#a01018;border-color:#e9c877}#kact img{width:46%;display:block;margin:0 auto}#kact.hot{background:#1d7a3c}.key.down{filter:brightness(1.6);transform:translate(-50%,-50%) scale(.95)}
+#veil{position:absolute;inset:0;display:none;place-items:center;text-align:center;font:700 30px/1.2 var(--serif);background:rgba(20,2,4,.72);pointer-events:none;padding:20px}body.dead #veil{display:grid}
+@media (orientation:landscape) and (max-height:520px){.scr:not(#pad){gap:9px;padding-top:calc(10px + env(safe-area-inset-top))}.scr:not(#pad) h1{font-size:28px}#lobby .side{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}#lobby .two button{flex-direction:row;justify-content:center;padding:6px}.two button img{width:44px;height:44px}.me img{width:56px;height:56px}button.go{min-height:54px}#top{position:absolute;left:0;right:0;pointer-events:none}#top button{pointer-events:auto}}
+</style>
+</head>
+<body data-s="lost">
+<div class="scr" id="code"><h1>Slay Bells</h1><p id="codewhy">Type the four letters from the big screen.</p><input id="codein" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Room code"><button class="go" id="codego">Join</button></div>
+<div class="scr" id="lobby"><div class="me"><img id="pic" alt=""><div class="grow"><h2 id="nm"></h2><p class="dim" id="hint">Your animal has a name tag in this colour.</p></div></div>
+  <div class="side grow"><div><p class="dim">Your name</p><input id="name" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>
+  <div class="two" style="margin-top:12px"><button id="tmouse"><img src="art/grey.png" alt="">Mouse</button><button id="tcat"><img src="art/ginger.png" alt="">Cat</button></div></div>
+  <p id="plan" class="dim"></p><button class="go" id="start">Start the round</button></div>
+<div class="scr" id="wait"><div class="me"><img class="mypic" alt=""><h2>You’re in at the next round</h2></div><p>This one has already started. Watch the big screen and learn from their mistakes.</p></div>
+<div class="scr" id="pad"><div id="top"><img class="mypic" alt=""><div class="grow"><b id="pname"></b><div id="sub"></div></div><button id="bpause">Pause</button></div>
+  <div id="field"><div id="ring"><i style="top:14px">▲</i><i style="top:154px">▼</i><i style="left:14px">◀</i><i style="left:154px">▶</i></div><div id="nub"></div><div class="key" id="khop">HOP</div><div class="key" id="kact"><div><img id="kimg" alt="" hidden><span id="ktxt"></span></div></div><div id="veil"></div></div></div>
+<div class="scr" id="pause"><h1>Paused</h1><p>He is still behind you.</p><div class="grow"></div><button class="go" id="resume">Carry on</button><button id="tolobby2">Back to the lobby</button></div>
+<div class="scr" id="over"><div class="me"><img class="mypic" alt=""><div><h2 id="overt"></h2><p id="overa" style="font-weight:700"></p><p id="overs" class="dim"></p></div></div><div class="grow"></div><button id="again" hidden>Show the best death again</button><button class="go" id="next">Next round</button><button id="tolobby">Lobby: change sides</button></div>
+<div class="scr" id="lost"><h1 id="lostt">Slay Bells</h1><p id="losts">Looking for the house…</p><button class="go" id="retry" hidden>Try again</button></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), body = document.body, android = /Android/.test(navigator.userAgent);
+const keep = { get(k) { try { return localStorage.getItem('slaypad.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('slaypad.' + k, v); } catch { /* private tab: fine until it is closed */ } } };
+let id = keep.get('id'); if (!/^[0-9a-f]{32}$/.test(id || '')) { id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); keep.set('id', id); }
+let code = (/^\/([A-Za-z]{4})$/.exec(location.pathname) || [])[1] || keep.get('code') || '', ws = null, me = null, st = {}, hostOn = true, stop = false, tries = 0, timer = 0, heard = 0, rtt = 0, pings = {}, pk = 0;
+const show = s => { if (body.dataset.s !== s) { body.dataset.s = s; if (s !== 'pad') letGo(); else layout(); } }, buzz = p => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch { /* iPhones cannot */ } }, set = (e, s) => { if (e.textContent !== s) e.textContent = s; };
+const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+
+/* ---------- the line to the Mac: comes back by itself ---------- */
+function connect() {
+  clearTimeout(timer); if (stop) return; if (!/^[A-Za-z]{4}$/.test(code)) return show('code'); if (ws) { ws.onclose = ws.onmessage = null; ws.close(); }
+  const w = ws = new WebSocket('ws://' + location.host + '/play'), giveUp = setTimeout(() => w.close(), 4000); w.onopen = () => { clearTimeout(giveUp); heard = performance.now(); w.send(JSON.stringify({ t: 'hi', id, code })); };
+  w.onclose = () => { clearTimeout(giveUp); if (w !== ws || stop) return; ws = null; if (tries++ > 1 || !me) lost(); timer = setTimeout(connect, Math.min(2500, 250 * tries)); };
+  w.onmessage = e => { heard = performance.now(); const m = JSON.parse(e.data);
+    if (m.t === 'me') { tries = 0; me = m; keep.set('code', code); if (location.pathname !== '/' + code.toUpperCase()) history.replaceState(1, '', '/' + code.toUpperCase()); tag(); render(); input(true); }
+    else if (m.t === 'st') { const was = st; st = m.s; feel(was); render(); } else if (m.t === 'host') { hostOn = m.on; render(); } else if (m.t === 'pong') { if (pings[m.k]) { rtt = Math.round(performance.now() - pings[m.k]); delete pings[m.k]; } }
+    else if (m.t === 'note') { set($('hint'), m.text); buzz(40); }
+    else if (m.t === 'no') { if (m.why === 'code') { code = ''; set($('codewhy'), 'That is not the code on the big screen. Please try again.'); stop = false; const o = ws; ws = null; o.onclose = null; o.close(); show('code'); } else { stop = true; const W = { full: ['Full house', 'Eight are playing already.'], elsewhere: ['Playing in another tab', 'This phone is already connected in another tab or browser.'], removed: ['Off you go', 'You were taken off the list on the big screen.'], wait: ['Too many wrong codes', 'Please wait a minute, then try again.'] }[m.why] || ['Sorry', 'That did not work.']; set($('lostt'), W[0]); set($('losts'), W[1]); $('retry').hidden = false; show('lost'); } } };
+}
+function lost() { set($('lostt'), 'Looking for the house'); set($('losts'), 'The connection to the computer is gone. This page keeps trying by itself. Is the phone in the same Wi-Fi as the computer?'); $('retry').hidden = false; show('lost'); }
+const wake = () => { if (stop || document.hidden) return; if (!ws || ws.readyState > 1 || performance.now() - heard > 2500) { tries = 0; connect(); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); } else wake(); }); addEventListener('pageshow', wake); addEventListener('online', wake); addEventListener('focus', wake); addEventListener('blur', () => letGo());
+setInterval(() => { if (!me || !ws || ws.readyState !== 1) return; if (performance.now() - heard > 5000) { ws.close(); return; } pings[++pk] = performance.now(); delete pings[pk - 8]; send({ t: 'p', k: pk, r: rtt }); }, 1000);
+
+/* ---------- what is on the phone's screen ---------- */
+const DEAD = { split: 'Cut in half', head: 'Beheaded', burnt: 'Burnt to a crisp', flat: 'Fruitcaked', zap: 'Electrocuted', rocket: 'Sent up with a firework', shred: 'Chainsawed', impaled: 'Harpooned', minced: 'Made into sausages', holed: 'Cannonballed', lamped: 'Chandeliered', eaten: 'Eaten' };
+const pic = (e, n) => { const u = (st.art || 'art') + '/' + n + '.png'; if (e.getAttribute('src') !== u) e.src = u; }; // portraits in the style of the game that is running
+function tag() { body.style.setProperty('--c', st.col || '#e9c877'); pic($('pic'), me.look); for (const e of document.querySelectorAll('.mypic')) pic(e, me.look); set($('nm'), me.name); set($('pname'), me.name); if (document.activeElement !== $('name')) $('name').value = me.name; $('tmouse').classList.toggle('on', me.team === 'mouse'); $('tcat').classList.toggle('on', me.team === 'cat'); pic($('tmouse').firstChild, me.team === 'mouse' ? me.look : 'grey'); pic($('tcat').firstChild, me.team === 'cat' ? me.look : 'ginger'); }
+function render() {
+  if (!me || stop) return; if (!hostOn) { set($('lostt'), 'The house is dark'); set($('losts'), 'The game’s window on the computer is closed or loading. It carries on here as soon as it is back.'); $('retry').hidden = true; return show('lost'); } tag(); const s = st.scr;
+  if (s === 'play') { show('pad'); const it = st.item, sub = st.duel ? `Last ${st.team} standing wins  ·  ${st.duel} left` : st.team === 'mouse' ? `${st.carry ? 'Take it HOME!' : `${st.got}/${st.need} cheese`}  ·  ${st.ml} ${st.ml === 1 ? 'life' : 'lives'}` : `${st.ml} mouse dinner${st.ml === 1 ? '' : 's'} to go  ·  ${st.cl} ${st.cl === 1 ? 'life' : 'lives'}`; set($('sub'), sub); set($('ktxt'), st.act || ''); $('kact').classList.toggle('hot', !!st.hot); $('kimg').hidden = !it || /^Pull/.test(st.act); if (it) pic($('kimg'), it); body.classList.toggle('dead', st.st === 'dead' || st.st === 'out'); set($('veil'), st.st === 'out' ? st.duel ? 'You are out. Watch the big screen.' : 'No lives left. Cheer for the others.' : st.st === 'dead' ? (st.nice ? 'Oh dear.' : DEAD[st.how] || 'Dead') + '. Back in a moment.' : ''); }
+  else if (s === 'over') { set($('overt'), st.won ? 'You won!' : st.camp ? 'The cat won.' : 'You lost.'); if (st.camp && st.won) set($('overt'), 'The cheese is home!'); if (st.last) set($('overt'), st.won ? 'You are the last one standing!' : `${st.last} is the last one standing.`); $('again').hidden = !st.again; set($('overa'), st.award || ''); set($('overs'), `${st.team === 'mouse' ? `${st.home} cheese${st.home === 1 ? '' : 's'} home, ` : ''}${st.kill} killed, ${!st.dead ? 'never died' : st.dead === 1 ? 'died once' : `died ${st.dead} times`}`); set($('next'), st.camp ? st.next ? 'Next episode' : 'Try again' : 'Next round'); body.classList.remove('dead'); if (body.dataset.s === 'pad') { if (!render.t) render.t = setTimeout(() => { render.t = 0; if (st.scr === 'over') show('over'); }, 900); } else show('over'); }
+  else if (s === 'pause') show('pause'); else if (s === 'wait') show('wait'); else if (s === 'load' || !s) { set($('lostt'), 'Slay Bells'); set($('losts'), 'The house is being furnished. One moment.'); $('retry').hidden = true; show('lost'); } else { show('lobby'); set($('plan'), st.plan || ''); }
+}
+function feel(was) { if (st.scr !== 'play') return; if (st.duel && !was.duel && st.st !== 'out') buzz([60, 50, 60, 50, 200]); else if (st.duel && st.st === 'out' && was.st !== 'out') buzz([180, 60, 260]); else if (st.st === 'dead' && was.st !== 'dead') buzz([180, 60, 260]); else if (st.carry && !was.carry) buzz(35); else if (st.home > was.home) buzz([40, 40, 40, 40, 90]); else if (st.item && !was.item) buzz(30); else if (st.st === 'stun' && was.st !== 'stun') buzz(120); if (st.kill > was.kill) buzz([30, 30, 200]); }
+
+/* ---------- thumbs ---------- */
+const field = $('field'), P = { x: 0, y: 0, h: 0, a: 0 }, DEADZONE = 13, UP = 24; let L = {}, stick = null, keys = new Map(), last = '', lastAt = 0;
+function layout() {
+  const w = field.clientWidth, h = field.clientHeight; if (!w) return; const wide = w > h * 1.15, r = Math.min(74, h * (wide ? .23 : .15), w * .2), top = wide && $('top').offsetHeight ? $('top').offsetHeight * .5 : 0; L = { w, h, half: w * .5, home: wide ? [Math.max(110, w * .17), h * .58] : [w * .27, h * .62], act: wide ? [w - Math.max(96, w * .12), h * .66, r * 1.12] : [w * .75, h * .74, Math.min(88, w * .21)], hop: wide ? [w - Math.max(96, w * .12) - r * 2.55, h * .78, r * .86] : [w * .75, h * .74 - Math.min(88, w * .21) * 2.15, Math.min(64, w * .155)] };
+  for (const [e, [x, y, q]] of [[$('kact'), L.act], [$('khop'), L.hop]]) Object.assign(e.style, { left: x + 'px', top: y + 'px', width: q * 2 + 'px', height: q * 2 + 'px' }); rest();
+}
+const at = (e, x, y) => { e.style.left = x + 'px'; e.style.top = y + 'px'; }, rest = () => { if (!L.home) return; at($('ring'), ...L.home); at($('nub'), ...L.home); };
+function input(force) { const s = P.x + ',' + P.y + ',' + P.h + ',' + P.a, t = performance.now(); if (!force && s === last && t - lastAt < 45) return; if (s === last && ws && ws.bufferedAmount > 400) return; last = s; lastAt = t; send({ t: 'i', ...P }); }
+function steer(t, x, y) { // the ring follows the thumb, so it never runs out of room
+  let dx = x - t.ox, dy = y - t.oy; const d = Math.hypot(dx, dy), max = 62; if (d > max) { t.ox += dx * (1 - max / d); t.oy += dy * (1 - max / d); dx = x - t.ox; dy = y - t.oy; } at($('ring'), t.ox, t.oy); at($('nub'), t.ox + dx, t.oy + dy);
+  const ax = Math.abs(dx), ay = Math.abs(dy), up = P.y !== 0; P.x = ax > (P.x ? 9 : DEADZONE) && ax > ay * .42 ? Math.sign(dx) : 0; const y1 = ay > (up ? 17 : UP) && ay > ax * (up ? .5 : .62) ? Math.sign(dy) : 0; if (y1 === -1 && P.y !== -1) P.h++; P.y = y1; }
+function press(k, on) { $(k === 'a' ? 'kact' : 'khop').classList.toggle('down', on); if (on) P[k]++; }
+function letGo() { stick = null; keys.clear(); P.x = P.y = 0; $('kact').classList.remove('down'); $('khop').classList.remove('down'); rest(); input(true); }
+const spot = t => { const r = field.getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top]; };
+field.addEventListener('touchstart', e => { e.preventDefault(); for (const t of e.changedTouches) { const [x, y] = spot(t); if (x < L.half) { if (stick && [...e.touches].some(q => q.identifier === stick.id && q.identifier !== t.identifier)) continue; stick = { id: t.identifier, ox: x, oy: y }; steer(stick, x, y); } else { const k = Math.hypot(x - L.hop[0], y - L.hop[1]) / L.hop[2] < Math.hypot(x - L.act[0], y - L.act[1]) / L.act[2] ? 'h' : 'a'; keys.set(t.identifier, k); press(k, true); } } input(); }, { passive: false });
+field.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (stick && t.identifier === stick.id) steer(stick, ...spot(t)); input(); }, { passive: false });
+const end = e => { e.preventDefault(); for (const t of e.changedTouches) { if (stick && t.identifier === stick.id) { stick = null; P.x = P.y = 0; rest(); } if (keys.has(t.identifier)) { const k = keys.get(t.identifier); keys.delete(t.identifier); if (![...keys.values()].includes(k)) press(k, false); } } if (!e.touches.length && stick) { stick = null; P.x = P.y = 0; rest(); } input(); }; field.addEventListener('touchend', end, { passive: false }); field.addEventListener('touchcancel', end, { passive: false });
+setInterval(() => { if (body.dataset.s === 'pad') input(); }, 50); // a steady trickle keeps both Wi-Fi radios awake, which keeps the delay small
+addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 250));
+
+/* ---------- no zooming, no selecting, no swiping back out of the game ---------- */
+for (const g of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(g, e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); }, { passive: false });
+document.addEventListener('touchstart', e => { const t = e.touches[0]; if (body.dataset.s === 'pad' && e.target.tagName !== 'BUTTON') e.preventDefault(); else if ((t.clientX < 22 || t.clientX > innerWidth - 22) && !/BUTTON|INPUT/.test(e.target.tagName)) e.preventDefault(); if (e.touches.length > 1 && body.dataset.s !== 'pad') e.preventDefault(); }, { passive: false }); document.addEventListener('touchmove', e => { if (body.dataset.s === 'pad') e.preventDefault(); }, { passive: false });
+let trapped = false; const trap = () => { if (trapped) return; trapped = true; history.pushState(2, '', location.pathname); }; addEventListener('popstate', () => { trapped = false; trap(); });
+
+/* ---------- buttons ---------- */
+const full = () => { trap(); if (android && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => setTimeout(layout, 300), () => { }); }, tap = (b, f) => $(b).addEventListener('click', () => { full(); f(); });
+tap('codego', () => { code = $('codein').value.trim().toUpperCase(); if (/^[A-Z]{4}$/.test(code)) { tries = 0; $('codein').blur(); connect(); } }); $('codein').addEventListener('keydown', e => { if (e.key === 'Enter') $('codego').click(); });
+$('name').addEventListener('change', () => { const v = $('name').value.trim(); if (v) send({ t: 'set', name: v }); else $('name').value = me.name; }); $('name').addEventListener('keydown', e => { if (e.key === 'Enter') $('name').blur(); }); $('name').addEventListener('focus', () => setTimeout(() => $('name').select(), 50));
+tap('tmouse', () => send({ t: 'set', team: 'mouse' })); tap('tcat', () => send({ t: 'set', team: 'cat' })); tap('start', () => send({ t: 'go', what: 'start' })); tap('next', () => send({ t: 'go', what: 'next' })); tap('again', () => send({ t: 'go', what: 'replay' })); tap('tolobby', () => send({ t: 'go', what: 'lobby' })); tap('tolobby2', () => send({ t: 'go', what: 'lobby' })); tap('resume', () => send({ t: 'go', what: 'pause' })); tap('bpause', () => send({ t: 'go', what: 'pause' })); tap('retry', () => { stop = false; tries = 0; connect(); });
+connect();
+</script>
+</body>
+</html>
