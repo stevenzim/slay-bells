@@ -99,6 +99,16 @@ on your computer, and they need the four-letter code to join. Use it at home, no
 Everything is plain JavaScript. The source is in [`wifi-party`](wifi-party), with [notes on what is where](wifi-party/README.md).
 The other files here are the website, which is built from it.
 
+## Want to make it better?
+
+Please do! New weapons, new ways to flatten a cat, fixes, translations, or just an idea: all welcome.
+
+- **An idea or a bug:** [open an issue](https://github.com/stevenzim/slay-bells/issues).
+- **A change to the game:** fork the repo, make the change in [`wifi-party`](wifi-party), and open a pull request. The files outside that
+  folder are built from it, so changes there would be overwritten. For something big, open an issue first so we can talk about it.
+
+New gags should work in the Nice mode too. The characters are our own, so please bring only art and sounds that are free to use.
+
 ## Licence
 
 The code is under the [MIT licence](LICENSE), so use it, change it and share it as you like. The models and textures of the 3D game
